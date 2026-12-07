@@ -1,5 +1,12 @@
 package com.novadial.phone.activities
 
+import org.fossify.commons.extensions.getColoredDrawableWithColor
+import org.fossify.commons.extensions.formatSecondsToShortTimeString
+import org.fossify.commons.extensions.formatDateOrTime
+import com.novadial.phone.models.RecentCall
+import com.novadial.phone.helpers.RecentsHelper
+import com.novadial.phone.databinding.ItemContactRecentCallBinding
+import android.provider.CallLog.Calls
 import org.fossify.commons.extensions.beVisibleIf
 import com.novadial.phone.helpers.DetailRow
 import com.novadial.phone.helpers.DetailEdits
@@ -655,6 +662,7 @@ class ContactDetailsActivity : SimpleActivity() {
         }
 
         bindEmails()
+        bindRecentCalls()
         updateRingtoneSubtitle()
         updateCallScreenBgSubtitle()
 
@@ -709,6 +717,67 @@ class ContactDetailsActivity : SimpleActivity() {
             itemBinding.emailSendIcon.applyColorFilter(accentColor)
             itemBinding.emailSendIcon.setOnClickListener { sendEmailTo(row.value) }
             binding.emailsContainer.addView(itemBinding.root)
+        }
+    }
+
+    /** The contact's last few calls of any kind, missed included, with a link to the full history. */
+    private fun bindRecentCalls() {
+        val number = phoneNumbersList.firstOrNull()?.number
+        if (number.isNullOrBlank()) {
+            binding.recentCallsCard.beGone()
+            return
+        }
+        val generation = loadGeneration
+        RecentsHelper(this).getCallHistoryForNumber(number) { calls ->
+            runOnUiThread {
+                if (generation == loadGeneration && !isDestroyed) showRecentCalls(calls.take(RECENT_CALLS_SHOWN))
+            }
+        }
+    }
+
+    private fun showRecentCalls(calls: List<RecentCall>) {
+        binding.recentCallsContainer.removeAllViews()
+        binding.recentCallsCard.beVisibleIf(calls.isNotEmpty())
+        if (calls.isEmpty()) return
+        val cardBgColor = if (config.novaAmoledBlack) Color.parseColor("#151515") else resources.getColor(R.color.nova_card, theme)
+        val textColor = cardBgColor.getContrastColor()
+        val missedColor = resources.getColor(R.color.color_missed_call, theme)
+        val incomingColor = resources.getColor(R.color.color_incoming_call, theme)
+        val outgoingColor = resources.getColor(R.color.color_outgoing_call, theme)
+        for (call in calls) {
+            val missed = call.type == Calls.MISSED_TYPE || call.type == Calls.REJECTED_TYPE || call.type == Calls.BLOCKED_TYPE
+            val (iconId, iconColor) = when {
+                missed -> R.drawable.ic_call_missed_vector to missedColor
+                call.type == Calls.OUTGOING_TYPE -> R.drawable.ic_call_made_vector to if (call.duration > 0) outgoingColor else missedColor
+                else -> R.drawable.ic_call_received_vector to incomingColor
+            }
+            val row = ItemContactRecentCallBinding.inflate(layoutInflater, binding.recentCallsContainer, false)
+            row.recentCallTypeIcon.setImageDrawable(resources.getColoredDrawableWithColor(iconId, iconColor))
+            row.recentCallDate.text = call.startTS.formatDateOrTime(
+                context = this, hideTimeOnOtherDays = false, showCurrentYear = false, hideTodaysDate = false
+            )
+            row.recentCallDate.setTextColor(if (missed) missedColor else textColor)
+            row.recentCallDuration.text = if (!missed && call.duration > 0) formatSecondsToShortTimeString(call.duration) else ""
+            row.recentCallDuration.setTextColor(textColor.adjustAlpha(0.7f))
+            binding.recentCallsContainer.addView(row.root)
+        }
+        val newest = calls.first()
+        binding.recentCallsSeeAll.setOnClickListener {
+            Intent(this, ContactFullHistoryActivity::class.java).apply {
+                putExtra(ContactCallHistoryActivity.EXTRA_CALL_ID, newest.id)
+                putExtra(ContactCallHistoryActivity.EXTRA_PHONE_NUMBER, newest.phoneNumber)
+                putExtra(ContactCallHistoryActivity.EXTRA_NAME, contactName)
+                putExtra(ContactCallHistoryActivity.EXTRA_PHOTO_URI, currentPhotoUriString)
+                putExtra(ContactCallHistoryActivity.EXTRA_START_TS, newest.startTS)
+                putExtra(ContactCallHistoryActivity.EXTRA_DURATION, newest.duration)
+                putExtra(ContactCallHistoryActivity.EXTRA_TYPE, newest.type)
+                putExtra(ContactCallHistoryActivity.EXTRA_SIM_ID, newest.simID)
+                putExtra(ContactCallHistoryActivity.EXTRA_SIM_COLOR, newest.simColor)
+                putExtra(ContactCallHistoryActivity.EXTRA_SPECIFIC_NUMBER, newest.specificNumber)
+                putExtra(ContactCallHistoryActivity.EXTRA_SPECIFIC_TYPE, newest.specificType)
+                putExtra(ContactCallHistoryActivity.EXTRA_IS_UNKNOWN_NUMBER, newest.isUnknownNumber)
+                startActivity(this)
+            }
         }
     }
 
@@ -2116,6 +2185,7 @@ class ContactDetailsActivity : SimpleActivity() {
         // Load and save must agree on which raw contact is "first" (the one edits are written to).
         private const val RAW_CONTACTS_ORDER = "${ContactsContract.RawContacts._ID} ASC"
         const val EXTRA_CONTACT_ID = "contact_id"
+        private const val RECENT_CALLS_SHOWN = 5
         const val EXTRA_RAW_ID = "raw_id"
         const val EXTRA_LOOKUP_KEY = "lookup_key"
         const val EXTRA_PHONE_NUMBER = "extra_phone_number"
