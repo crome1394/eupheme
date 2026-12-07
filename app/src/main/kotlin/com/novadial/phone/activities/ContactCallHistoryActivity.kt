@@ -1,5 +1,6 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.StarredGroups
 import android.app.Activity
 import android.content.ContentUris
 import android.content.ContentValues
@@ -301,7 +302,8 @@ class ContactCallHistoryActivity : SimpleActivity() {
                         val nameIndex = cursor.getColumnIndex(ContactsContract.PhoneLookup.DISPLAY_NAME)
                         
                         contactId = if (idIndex >= 0) cursor.getLong(idIndex) else null
-                        isFavorite = if (starredIndex >= 0) cursor.getInt(starredIndex) == 1 else false
+                        isFavorite = (if (starredIndex >= 0) cursor.getInt(starredIndex) == 1 else false) ||
+                            (contactId?.let { StarredGroups.isInStarredGroup(this@ContactCallHistoryActivity, it) } ?: false)
                         val photoUri = if (photoUriIndex >= 0) cursor.getString(photoUriIndex) ?: "" else ""
                         var name = if (nameIndex >= 0) cursor.getString(nameIndex) ?: seedCall.name else seedCall.name
                         
@@ -365,15 +367,9 @@ class ContactCallHistoryActivity : SimpleActivity() {
         val currentContactId = contactId ?: return
         ensureBackgroundThread {
             try {
-                val values = ContentValues().apply {
-                    put(ContactsContract.Contacts.STARRED, if (isFavorite) 0 else 1)
-                }
-                val contactUri = ContentUris.withAppendedId(
-                    ContactsContract.Contacts.CONTENT_URI,
-                    currentContactId
-                )
-                contentResolver.update(contactUri, values, null, null)
+                StarredGroups.setStarred(this@ContactCallHistoryActivity, currentContactId, !isFavorite)
                 isFavorite = !isFavorite
+                ContactsCache.invalidate()
                 runOnUiThread {
                     invalidateOptionsMenu()
                 }

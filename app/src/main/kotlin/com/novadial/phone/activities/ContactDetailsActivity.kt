@@ -1,5 +1,6 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.StarredGroups
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -449,7 +450,8 @@ class ContactDetailsActivity : SimpleActivity() {
                         val photoUriIndex = cursor.getColumnIndex(ContactsContract.Contacts.PHOTO_URI)
                         
                         contactName = if (nameIndex >= 0) cursor.getString(nameIndex) ?: "" else ""
-                        isFavorite = if (starredIndex >= 0) cursor.getInt(starredIndex) == 1 else false
+                        isFavorite = (if (starredIndex >= 0) cursor.getInt(starredIndex) == 1 else false) ||
+                            StarredGroups.isInStarredGroup(this@ContactDetailsActivity, contactId)
                         currentPhotoUriString = if (photoUriIndex >= 0) cursor.getString(photoUriIndex) ?: "" else ""
                         true
                     } else {
@@ -684,11 +686,7 @@ class ContactDetailsActivity : SimpleActivity() {
     private fun toggleFavorite() {
         ensureBackgroundThread {
             try {
-                val values = ContentValues().apply {
-                    put(ContactsContract.Contacts.STARRED, if (isFavorite) 0 else 1)
-                }
-                val contactUri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId)
-                contentResolver.update(contactUri, values, null, null)
+                StarredGroups.setStarred(this, contactId, !isFavorite)
                 isFavorite = !isFavorite
                 ContactsCache.invalidate()
                 runOnUiThread {
