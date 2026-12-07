@@ -321,7 +321,7 @@ class ContactDetailsActivity : SimpleActivity() {
      */
     private fun updateFavoriteIcon(menu: Menu = binding.contactDetailsToolbar.menu) {
         val item = menu.findItem(R.id.action_favorite) ?: return
-        item.setIcon(if (isFavorite) R.drawable.ic_star_vector else R.drawable.ic_star_outline)
+        item.setIcon(if (isFavorite) R.drawable.ic_star_vector else org.fossify.commons.R.drawable.ic_star_outline_vector)
         val color = if (isFavorite) FAVORITE_STAR_COLOR else getProperTextColor().adjustAlpha(NOT_FAVORITE_STAR_ALPHA)
         item.icon?.mutate()?.applyColorFilter(color)
     }
