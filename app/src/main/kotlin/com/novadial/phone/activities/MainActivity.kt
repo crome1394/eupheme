@@ -1,5 +1,7 @@
 package com.novadial.phone.activities
 
+import org.fossify.commons.extensions.applyColorFilter
+import android.view.View
 import android.annotation.SuppressLint
 import android.util.Log
 import android.app.Activity
@@ -57,6 +59,10 @@ class MainActivity : SimpleActivity() {
     override var isSearchBarEnabled = true
 
     companion object {
+        private const val ACTIVE_FAVORITES_COLOR = 0xFFFFD60A.toInt()
+        private const val ACTIVE_CALL_HISTORY_COLOR = 0xFF32D74B.toInt()
+        private const val ACTIVE_CONTACTS_COLOR = 0xFF40C4FF.toInt()
+
         var appStartTime = 0L
     }
 
@@ -345,15 +351,29 @@ class MainActivity : SimpleActivity() {
 
     private fun setupTabColors() {
         val activeView = binding.mainTabsHolder.getTabAt(binding.viewPager.currentItem)?.customView
-        updateBottomTabItemColors(activeView, true, getSelectedTabDrawableIds()[binding.viewPager.currentItem])
+        colorTab(activeView, true, getSelectedTabDrawableIds()[binding.viewPager.currentItem], binding.viewPager.currentItem)
 
         getInactiveTabIndexes(binding.viewPager.currentItem).forEach { index ->
             val inactiveView = binding.mainTabsHolder.getTabAt(index)?.customView
-            updateBottomTabItemColors(inactiveView, false, getDeselectedTabDrawableIds()[index])
+            colorTab(inactiveView, false, getDeselectedTabDrawableIds()[index], index)
         }
 
         val bottomBarColor = getBottomNavigationBackgroundColor()
         binding.mainTabsHolder.setBackgroundColor(bottomBarColor)
+    }
+
+    /** The shared tab colours, plus a bright colour of its own for the tab that is open. */
+    private fun colorTab(view: View?, isActive: Boolean, drawableId: Int, position: Int) {
+        updateBottomTabItemColors(view, isActive, drawableId)
+        if (!isActive || view == null) return
+        val color = when (position) {
+            getTabIndexOf(TAB_FAVORITES) -> ACTIVE_FAVORITES_COLOR
+            getTabIndexOf(TAB_CALL_HISTORY) -> ACTIVE_CALL_HISTORY_COLOR
+            getTabIndexOf(TAB_CONTACTS) -> ACTIVE_CONTACTS_COLOR
+            else -> return
+        }
+        view.findViewById<ImageView>(org.fossify.commons.R.id.tab_item_icon)?.applyColorFilter(color)
+        view.findViewById<TextView>(org.fossify.commons.R.id.tab_item_label)?.setTextColor(color)
     }
 
     private fun getInactiveTabIndexes(activeIndex: Int) = (0 until binding.mainTabsHolder.tabCount).filter { it != activeIndex }
@@ -463,12 +483,12 @@ class MainActivity : SimpleActivity() {
 
         binding.mainTabsHolder.onTabSelectionChanged(
             tabUnselectedAction = {
-                updateBottomTabItemColors(it.customView, false, getDeselectedTabDrawableIds()[it.position])
+                colorTab(it.customView, false, getDeselectedTabDrawableIds()[it.position], it.position)
             },
             tabSelectedAction = {
                 getCurrentFragment()?.onSearchQueryChanged(binding.mainMenu.getCurrentQuery())
                 binding.viewPager.currentItem = it.position
-                updateBottomTabItemColors(it.customView, true, getSelectedTabDrawableIds()[it.position])
+                colorTab(it.customView, true, getSelectedTabDrawableIds()[it.position], it.position)
 
                 val recentsPosition = getTabIndexOf(TAB_CALL_HISTORY)
                 if (it.position == recentsPosition && config.showTabs and TAB_CALL_HISTORY > 0) {
