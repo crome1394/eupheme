@@ -1,5 +1,6 @@
 package com.novadial.phone.activities
 
+import org.fossify.commons.extensions.copyToClipboard
 import org.fossify.commons.extensions.beVisibleIf
 import com.novadial.phone.helpers.DetailRow
 import com.novadial.phone.helpers.DetailEdits
@@ -650,6 +651,13 @@ class ContactDetailsActivity : SimpleActivity() {
                     launchSendSMSIntent(pData.number)
                 }
 
+                itemBinding.phoneCopyIcon.applyColorFilter(cardSecondaryTextColor)
+                itemBinding.phoneCopyIcon.setOnClickListener { copyToClipboard(pData.number) }
+                itemBinding.root.setOnLongClickListener {
+                    copyToClipboard(pData.number)
+                    true
+                }
+
                 binding.phoneNumbersContainer.addView(itemBinding.root)
             }
         }
@@ -708,6 +716,12 @@ class ContactDetailsActivity : SimpleActivity() {
             itemBinding.emailTypeText.setTextColor(cardTextColor.adjustAlpha(0.7f))
             itemBinding.emailSendIcon.applyColorFilter(accentColor)
             itemBinding.emailSendIcon.setOnClickListener { sendEmailTo(row.value) }
+            itemBinding.emailCopyIcon.applyColorFilter(cardTextColor.adjustAlpha(0.7f))
+            itemBinding.emailCopyIcon.setOnClickListener { copyToClipboard(row.value) }
+            itemBinding.root.setOnLongClickListener {
+                copyToClipboard(row.value)
+                true
+            }
             binding.emailsContainer.addView(itemBinding.root)
         }
     }
