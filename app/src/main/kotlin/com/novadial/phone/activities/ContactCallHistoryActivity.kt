@@ -54,6 +54,7 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import com.novadial.phone.R
 import com.novadial.phone.databinding.ActivityContactCallHistoryBinding
 import com.novadial.phone.databinding.ItemRecentCallBinding
+import com.novadial.phone.extensions.startVideoCallIntent
 import com.novadial.phone.extensions.areMultipleSIMsAvailable
 import com.novadial.phone.extensions.config
 import com.novadial.phone.extensions.getNameToDisplay
@@ -264,15 +265,7 @@ class ContactCallHistoryActivity : SimpleActivity() {
     }
 
     private fun launchVideoCall() {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.fromParts("tel", seedCall.phoneNumber, null)).apply {
-            putExtra("android.telecom.extra.START_CALL_WITH_VIDEO_STATE", VideoProfile.STATE_BIDIRECTIONAL)
-        }
-
-        if (intent.resolveActivity(packageManager) != null) {
-            startActivity(intent)
-        } else {
-            toast(R.string.no_video_call_app)
-        }
+        startVideoCallIntent(seedCall.phoneNumber)
     }
 
     private fun queryContactInfo() {
