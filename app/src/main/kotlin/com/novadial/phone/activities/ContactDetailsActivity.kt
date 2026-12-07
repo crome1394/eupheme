@@ -18,6 +18,7 @@ import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
 import android.provider.ContactsContract.CommonDataKinds.Note
 import android.provider.ContactsContract.CommonDataKinds.Nickname
 import android.provider.ContactsContract.CommonDataKinds.Email
+import com.novadial.phone.helpers.VideoCallApps
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -370,7 +371,9 @@ class ContactDetailsActivity : SimpleActivity() {
             videoCallAction.setOnClickListener {
                 val primaryNumber = phoneNumbersList.firstOrNull()?.number ?: ""
                 if (primaryNumber.isNotEmpty()) {
-                    launchVideoCall(primaryNumber)
+                    VideoCallApps.start(this@ContactDetailsActivity, contactId, primaryNumber) {
+                        launchVideoCall(primaryNumber)
+                    }
                 }
             }
 

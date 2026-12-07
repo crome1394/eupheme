@@ -115,6 +115,10 @@ class Config(context: Context) : BaseConfig(context) {
     var showEveryCall: Boolean
         get() = prefs.getBoolean(SHOW_EVERY_CALL, false)
         set(showEveryCall) = prefs.edit().putBoolean(SHOW_EVERY_CALL, showEveryCall).apply()
+    // Which app the video call button uses: VideoCallApps.PHONE, VideoCallApps.ASK or an app id.
+    var videoCallApp: String
+        get() = prefs.getString(VIDEO_CALL_APP, VideoCallApps.PHONE) ?: VideoCallApps.PHONE
+        set(videoCallApp) = prefs.edit().putString(VIDEO_CALL_APP, videoCallApp).apply()
 
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)

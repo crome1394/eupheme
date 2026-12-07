@@ -1,5 +1,6 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.VideoCallApps
 import android.app.Activity
 import android.content.ContentUris
 import android.content.ContentValues
@@ -207,7 +208,9 @@ class ContactCallHistoryActivity : SimpleActivity() {
             }
 
             videoCallAction.setOnClickListener {
-                launchVideoCall()
+                VideoCallApps.start(this@ContactCallHistoryActivity, contactId, seedCall.phoneNumber) {
+                    launchVideoCall()
+                }
             }
 
             showFullHistoryButton.setOnClickListener {

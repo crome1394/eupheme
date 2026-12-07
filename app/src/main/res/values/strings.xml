@@ -309,4 +309,8 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="add_email_button">+ Add Email</string>
     <string name="show_every_call">Show every call</string>
     <string name="see_all_calls">See all</string>
+    <string name="video_call_app">Video call button uses</string>
+    <string name="video_call_carrier">Phone (carrier video)</string>
+    <string name="video_call_ask">Ask each time</string>
+    <string name="video_call_unavailable">%s video calls aren\'t available for this contact</string>
 </resources>
