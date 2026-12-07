@@ -59,7 +59,11 @@ object ContactsCache {
                     }
                 }
 
-                val deduplicated = mergeAndDeduplicateContacts(allRaw)
+                // Contacts in a "starred" group (the CardDAV favourite) are favourites too.
+                val groupStarred = StarredGroups.groupStarredContactIds(context)
+                val deduplicated = ArrayList(mergeAndDeduplicateContacts(allRaw).map {
+                    if (it.starred != 1 && it.contactId.toLong() in groupStarred) it.copy(starred = 1) else it
+                })
                 if (canReadContacts) {
                     cachedContacts = deduplicated
                 }
