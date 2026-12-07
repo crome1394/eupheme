@@ -24,6 +24,9 @@ object MissedCallReconciler {
 
     private const val COMPARABLE_LENGTH = 9
 
+    private val UNSEEN_MISSED = "${Calls.TYPE} = ${Calls.MISSED_TYPE} AND ${Calls.NEW} = 1 AND " +
+        "(${Calls.IS_READ} = 0 OR ${Calls.IS_READ} IS NULL)"
+
     private val HANDLED_TYPES = listOf(
         Calls.INCOMING_TYPE,
         Calls.OUTGOING_TYPE,
@@ -51,8 +54,7 @@ object MissedCallReconciler {
     fun reconcile(context: Context): Result? = try {
         val missed = query(
             context,
-            "${Calls.TYPE} = ${Calls.MISSED_TYPE} AND ${Calls.NEW} = 1 AND " +
-                "(${Calls.IS_READ} = 0 OR ${Calls.IS_READ} IS NULL)",
+            UNSEEN_MISSED,
             null
         )
         val handled = if (missed.isEmpty()) emptySet() else handledIds(missed, connectedSince(context, missed))
@@ -64,6 +66,20 @@ object MissedCallReconciler {
         null
     } catch (ignored: SQLException) {
         null
+    }
+
+    /** Marks every new missed call as read, as Telecom expects the default dialer to. */
+    fun markAllRead(context: Context) {
+        try {
+            val values = ContentValues().apply {
+                put(Calls.NEW, 0)
+                put(Calls.IS_READ, 1)
+            }
+            context.contentResolver.update(Calls.CONTENT_URI, values, UNSEEN_MISSED, null)
+        } catch (ignored: SecurityException) {
+        } catch (ignored: IllegalArgumentException) {
+        } catch (ignored: SQLException) {
+        }
     }
 
     private fun connectedSince(context: Context, missed: List<Entry>): List<Entry> = query(
