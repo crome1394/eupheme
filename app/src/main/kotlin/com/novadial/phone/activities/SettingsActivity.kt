@@ -1,5 +1,6 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.VideoCallApps
 import android.widget.Toast
 import android.graphics.Color
 import androidx.core.content.ContextCompat
@@ -112,6 +113,7 @@ class SettingsActivity : SimpleActivity() {
         setupFontSize()
         setupManageShownTabs()
         setupDefaultTab()
+        setupVideoCallApp()
         setupOnContactClick()
         setupDialPadOpen()
         setupGroupSubsequentCalls()
@@ -466,6 +468,18 @@ class SettingsActivity : SimpleActivity() {
     private fun setupManageShownTabs() {
         binding.settingsManageTabsHolder.setOnClickListener {
             ManageVisibleTabsDialog(this)
+        }
+    }
+
+    private fun setupVideoCallApp() {
+        binding.settingsVideoCallApp.text = VideoCallApps.label(this, config.videoCallApp)
+        binding.settingsVideoCallAppHolder.setOnClickListener {
+            val choices = listOf(VideoCallApps.PHONE, VideoCallApps.ASK) + VideoCallApps.installed(this).map { it.id }
+            val items = ArrayList(choices.mapIndexed { index, choice -> RadioItem(index, VideoCallApps.label(this, choice)) })
+            RadioGroupDialog(this@SettingsActivity, items, choices.indexOf(config.videoCallApp)) {
+                config.videoCallApp = choices[it as Int]
+                binding.settingsVideoCallApp.text = VideoCallApps.label(this, config.videoCallApp)
+            }
         }
     }
 

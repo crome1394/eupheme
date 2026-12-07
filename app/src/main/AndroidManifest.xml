@@ -46,6 +46,11 @@
         <package android:name="org.fossify.contacts" />
         <!-- Call recording: detect the Shizuku app -->
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- Video call button: apps it can start video calls in (VideoCallApps) -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.thoughtcrime.securesms" />
 
         <!-- Required for loading contact accounts -->
         <intent>

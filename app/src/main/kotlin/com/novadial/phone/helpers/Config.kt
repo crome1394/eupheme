@@ -111,6 +111,11 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(GROUP_SUBSEQUENT_CALLS, true)
         set(groupSubsequentCalls) = prefs.edit().putBoolean(GROUP_SUBSEQUENT_CALLS, groupSubsequentCalls).apply()
 
+    // Which app the video call button uses: VideoCallApps.PHONE, VideoCallApps.ASK or an app id.
+    var videoCallApp: String
+        get() = prefs.getString(VIDEO_CALL_APP, VideoCallApps.PHONE) ?: VideoCallApps.PHONE
+        set(videoCallApp) = prefs.edit().putString(VIDEO_CALL_APP, videoCallApp).apply()
+
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)
         set(showFrequentContactsShortcuts) = prefs.edit().putBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, showFrequentContactsShortcuts).apply()
