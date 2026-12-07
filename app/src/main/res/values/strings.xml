@@ -306,4 +306,5 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="full_screen_incoming_calls">Full-screen incoming calls</string>
     <string name="full_screen_incoming_calls_on">Allowed</string>
     <string name="full_screen_incoming_calls_off">Not allowed: incoming calls can disappear from the screen while the phone still rings. Tap to allow.</string>
+    <string name="add_email_button">+ Add Email</string>
 </resources>
