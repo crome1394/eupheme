@@ -1,5 +1,10 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.BuildConfig
+import android.os.Build
+import org.fossify.commons.extensions.beVisibleIf
+import org.fossify.commons.extensions.openFullScreenIntentSettings
+import org.fossify.commons.extensions.canUseFullScreenIntent
 import android.widget.Toast
 import android.graphics.Color
 import androidx.core.content.ContextCompat
@@ -105,6 +110,7 @@ class SettingsActivity : SimpleActivity() {
         setupUseEnglish()
         setupLanguage()
         setupDefaultDialer()
+        setupFullScreenCalls()
         setupManageBlockedNumbers()
         setupCallRecordings()
         setupManageSpeedDial()
@@ -409,6 +415,24 @@ class SettingsActivity : SimpleActivity() {
             settingsDefaultDialerHolder.setOnClickListener {
                 if (!isNovaDialDefaultDialer()) {
                     launchSetDefaultDialerIntentSafe()
+                }
+            }
+        }
+    }
+
+    // Since Android 14 a dialer installed outside the Play Store must be allowed full-screen
+    // notifications by hand. Without it an incoming call is only a heads-up that Android hides after
+    // a few seconds, and nothing told the user why.
+    private fun setupFullScreenCalls() {
+        binding.apply {
+            settingsFullScreenCallsHolder.beVisibleIf(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            val allowed = canUseFullScreenIntent()
+            settingsFullScreenCalls.text = getString(
+                if (allowed) R.string.full_screen_incoming_calls_on else R.string.full_screen_incoming_calls_off
+            )
+            settingsFullScreenCallsHolder.setOnClickListener {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    openFullScreenIntentSettings(BuildConfig.APPLICATION_ID)
                 }
             }
         }
