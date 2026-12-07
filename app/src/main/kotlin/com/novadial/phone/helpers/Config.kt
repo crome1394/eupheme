@@ -111,6 +111,11 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(GROUP_SUBSEQUENT_CALLS, true)
         set(groupSubsequentCalls) = prefs.edit().putBoolean(GROUP_SUBSEQUENT_CALLS, groupSubsequentCalls).apply()
 
+    // Recents: every call on its own row instead of one row per person with their latest call.
+    var showEveryCall: Boolean
+        get() = prefs.getBoolean(SHOW_EVERY_CALL, false)
+        set(showEveryCall) = prefs.edit().putBoolean(SHOW_EVERY_CALL, showEveryCall).apply()
+
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)
         set(showFrequentContactsShortcuts) = prefs.edit().putBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, showFrequentContactsShortcuts).apply()
