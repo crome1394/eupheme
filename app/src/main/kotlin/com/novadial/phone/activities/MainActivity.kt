@@ -229,6 +229,10 @@ class MainActivity : SimpleActivity() {
         val currentFragment = getCurrentFragment()
         binding.mainMenu.requireToolbar().menu.apply {
             findItem(R.id.clear_call_history).isVisible = currentFragment == getRecentsFragment()
+            findItem(R.id.show_every_call).apply {
+                isVisible = currentFragment == getRecentsFragment()
+                isChecked = config.showEveryCall
+            }
             findItem(R.id.sort).isVisible = currentFragment != getRecentsFragment()
             findItem(R.id.filter).isVisible = currentFragment != getRecentsFragment()
             findItem(R.id.create_new_contact).isVisible = currentFragment == getContactsFragment()
@@ -261,6 +265,11 @@ class MainActivity : SimpleActivity() {
             requireToolbar().setOnMenuItemClickListener { menuItem ->
                 when (menuItem.itemId) {
                     R.id.clear_call_history -> clearCallHistory()
+                    R.id.show_every_call -> {
+                        config.showEveryCall = !config.showEveryCall
+                        menuItem.isChecked = config.showEveryCall
+                        getRecentsFragment()?.refreshItems(invalidate = true)
+                    }
                     R.id.create_new_contact -> launchCreateNewContactIntent()
                     R.id.sort -> showSortingDialog(showCustomSorting = getCurrentFragment() is FavoritesFragment)
                     R.id.filter -> showFilterDialog()
