@@ -271,6 +271,7 @@ class ContactDetailsActivity : SimpleActivity() {
             resources.getColor(R.color.nova_card, theme)
         }
         binding.phoneNumbersCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
+        binding.emailsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
         binding.socialAppsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
         binding.contactSettingsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
 
