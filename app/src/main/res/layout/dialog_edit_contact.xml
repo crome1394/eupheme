@@ -202,6 +202,15 @@
             android:inputType="textPersonName"
             android:textSize="15sp" />
 
+        <org.fossify.commons.views.MyEditText
+            android:id="@+id/edit_company"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/company"
+            android:inputType="textCapWords"
+            android:textSize="15sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

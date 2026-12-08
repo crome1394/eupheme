@@ -160,6 +160,8 @@ class ContactDetailsActivity : SimpleActivity() {
     // what was edited (see DetailEdits).
     private var emailRows: List<DetailRow> = emptyList()
     private var nicknameRow: DetailRow? = null
+    private var companyRow: DetailRow? = null
+    private var companyHasTitle = false
     private var addressRow: DetailRow? = null
     private var noteRow: DetailRow? = null
 
@@ -749,11 +751,14 @@ class ContactDetailsActivity : SimpleActivity() {
             Email.CONTENT_ITEM_TYPE,
             Nickname.CONTENT_ITEM_TYPE,
             StructuredPostal.CONTENT_ITEM_TYPE,
-            Note.CONTENT_ITEM_TYPE
+            Note.CONTENT_ITEM_TYPE,
+            Organization.CONTENT_ITEM_TYPE
         )
         val found = kinds.associateWith { ArrayList<Pair<Long, DetailRow>>() }
-        // DATA1 is the value, DATA2 the type and DATA3 the custom label for all four kinds.
-        val projection = arrayOf(Data._ID, Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3)
+        // DATA1 is the value, DATA2 the type and DATA3 the custom label for all these kinds;
+        // DATA4 is the job title for a company.
+        val projection = arrayOf(Data._ID, Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data.DATA4)
+        var titleFound = false
         val selection = "${Data.CONTACT_ID} = ? AND ${Data.MIMETYPE} IN (${kinds.joinToString { "?" }})"
         val args = arrayOf(contactId.toString()) + kinds
         contentResolver.query(Data.CONTENT_URI, projection, selection, args, "${Data.IS_PRIMARY} DESC, ${Data._ID}")?.use { cursor ->
@@ -765,12 +770,20 @@ class ContactDetailsActivity : SimpleActivity() {
                     label = cursor.getString(4) ?: ""
                 )
                 found[cursor.getString(1)]?.add(cursor.getLong(0) to row)
+                if (cursor.getString(1) == Organization.CONTENT_ITEM_TYPE && !cursor.getString(5).isNullOrBlank()) {
+                    titleFound = true
+                }
             }
         }
         emailRows = DetailEdits.group(found.getValue(Email.CONTENT_ITEM_TYPE))
         nicknameRow = DetailEdits.group(found.getValue(Nickname.CONTENT_ITEM_TYPE)).firstOrNull()
         addressRow = DetailEdits.group(found.getValue(StructuredPostal.CONTENT_ITEM_TYPE)).firstOrNull()
         noteRow = DetailEdits.group(found.getValue(Note.CONTENT_ITEM_TYPE)).firstOrNull()
+        // A job title can be saved without a company; that row is the one a typed company goes into.
+        val orgRows = found.getValue(Organization.CONTENT_ITEM_TYPE)
+        companyRow = DetailEdits.group(orgRows).firstOrNull()
+            ?: orgRows.firstOrNull()?.let { (id, row) -> row.copy(dataIds = listOf(id), value = "") }
+        companyHasTitle = titleFound
     }
 
     private fun bindEmails() {
@@ -1256,6 +1269,16 @@ class ContactDetailsActivity : SimpleActivity() {
     }
 
     /** Applies [plan] for one kind of detail; new values go to [rawId]. */
+    /** Clearing the company keeps a job title saved with it: the row is blanked rather than deleted. */
+    private fun companyOp(op: DetailEdits.Op): DetailEdits.Op? {
+        val row = companyRow
+        return when {
+            op !is DetailEdits.Op.Delete || !companyHasTitle || row == null -> op
+            row.value.isEmpty() -> null // already blank
+            else -> DetailEdits.Op.Update(op.dataIds, "", row.type, row.label)
+        }
+    }
+
     private fun addDetailOps(ops: ArrayList<ContentProviderOperation>, rawId: Long, mimeType: String, plan: List<DetailEdits.Op>) {
         val hasType = mimeType != Note.CONTENT_ITEM_TYPE
         fun ContentProviderOperation.Builder.withDetail(value: String, type: Int, label: String) = apply {
@@ -1539,6 +1562,7 @@ class ContactDetailsActivity : SimpleActivity() {
                 dialogBinding.editMiddleName,
                 dialogBinding.editSurname,
                 dialogBinding.editNickname,
+                dialogBinding.editCompany,
                 dialogBinding.editAddress,
                 dialogBinding.editNotes
             )
@@ -1735,6 +1759,7 @@ class ContactDetailsActivity : SimpleActivity() {
 
             if (isExisting) {
                 dialogBinding.editNickname.setText(nicknameRow?.value.orEmpty())
+                dialogBinding.editCompany.setText(companyRow?.value.orEmpty())
                 dialogBinding.editAddress.setText(addressRow?.value.orEmpty())
                 dialogBinding.editNotes.setText(noteRow?.value.orEmpty())
             }
@@ -1791,6 +1816,7 @@ class ContactDetailsActivity : SimpleActivity() {
                 val accountType = selectedAccount?.type?.ifEmpty { null }
 
                 val nickname = dialogBinding.editNickname.text.toString().trim()
+                val company = dialogBinding.editCompany.text.toString().trim()
                 collectEditEmails()
                 val emails = editEmailList.map { DetailRow(it.dataIds, it.value, it.type, it.label) }
                 val address = dialogBinding.editAddress.text.toString().trim()
@@ -1799,12 +1825,12 @@ class ContactDetailsActivity : SimpleActivity() {
                 if (contactId == -1L) {
                     saveNewContact(
                         newFirstName, newMiddleName, newSurname, editPhoneList, selectedPhotoUri,
-                        accountName, accountType, nickname, emails, address, notes
+                        accountName, accountType, nickname, emails, address, notes, company
                     )
                 } else {
                     saveContactEdits(
                         newFirstName, newMiddleName, newSurname, editPhoneList, selectedPhotoUri,
-                        accountName, accountType, nickname, emails, address, notes
+                        accountName, accountType, nickname, emails, address, notes, company
                     )
                 }
                 editDialog?.dismiss()
@@ -1922,7 +1948,8 @@ class ContactDetailsActivity : SimpleActivity() {
         nickname: String? = null,
         emails: List<DetailRow> = emptyList(),
         address: String? = null,
-        notes: String? = null
+        notes: String? = null,
+        company: String = ""
     ) {
         binding.progressIndicator.beVisible()
         ensureBackgroundThread {
@@ -2015,7 +2042,9 @@ class ContactDetailsActivity : SimpleActivity() {
                     listOfNotNull(
                         DetailEdits.planSingle(nicknameRow, nickname.orEmpty(), Nickname.TYPE_DEFAULT)?.let { Nickname.CONTENT_ITEM_TYPE to it },
                         DetailEdits.planSingle(addressRow, address.orEmpty(), StructuredPostal.TYPE_HOME)?.let { StructuredPostal.CONTENT_ITEM_TYPE to it },
-                        DetailEdits.planSingle(noteRow, notes.orEmpty(), 0)?.let { Note.CONTENT_ITEM_TYPE to it }
+                        DetailEdits.planSingle(noteRow, notes.orEmpty(), 0)?.let { Note.CONTENT_ITEM_TYPE to it },
+                        DetailEdits.planSingle(companyRow, company, Organization.TYPE_WORK)
+                            ?.let(::companyOp)?.let { Organization.CONTENT_ITEM_TYPE to it }
                     ).forEach { (mimeType, op) -> addDetailOps(ops, primaryRawId, mimeType, listOf(op)) }
                 }
 
@@ -2171,7 +2200,8 @@ class ContactDetailsActivity : SimpleActivity() {
         nickname: String? = null,
         emails: List<DetailRow> = emptyList(),
         address: String? = null,
-        notes: String? = null
+        notes: String? = null,
+        company: String = ""
     ) {
         binding.progressIndicator.beVisible()
         ensureBackgroundThread {
@@ -2210,6 +2240,17 @@ class ContactDetailsActivity : SimpleActivity() {
                             .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactInsertIndex)
                             .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE)
                             .withValue(ContactsContract.CommonDataKinds.Nickname.NAME, nickname)
+                            .build()
+                    )
+                }
+
+                if (company.isNotBlank()) {
+                    ops.add(
+                        ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactInsertIndex)
+                            .withValue(ContactsContract.Data.MIMETYPE, Organization.CONTENT_ITEM_TYPE)
+                            .withValue(Organization.COMPANY, company)
+                            .withValue(Organization.TYPE, Organization.TYPE_WORK)
                             .build()
                     )
                 }
