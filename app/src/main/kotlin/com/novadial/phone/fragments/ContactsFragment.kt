@@ -217,7 +217,12 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     }
 
     override fun onSearchQueryChanged(text: String) {
-        isSearching = text.isNotBlank()
+        // Switching tabs sends an empty query: that is no search, so show the usual list.
+        if (text.isBlank()) {
+            onSearchClosed()
+            return
+        }
+        isSearching = true
         val fixedText = text.trim().replace("\\s+".toRegex(), " ")
         val shouldNormalize = fixedText.normalizeString() == fixedText
         val filtered = allContacts.filter { contact ->
