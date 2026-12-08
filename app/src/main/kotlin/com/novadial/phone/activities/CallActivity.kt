@@ -57,6 +57,10 @@ import kotlin.math.min
 
 class CallActivity : SimpleActivity() {
     companion object {
+        private const val VERIFIED_COLOR = 0xFF2E9E5B.toInt()
+        private const val WARNING_COLOR = 0xFFE5533D.toInt()
+        private const val BADGE_CORNER_DP = 12f
+        private const val BADGE_FILL_ALPHA = 0.15f
         /**
          * True while this Activity instance is between onResume() and onPause().
          * Used by CallService to decide whether to bring CallActivity to the
@@ -794,6 +798,20 @@ class CallActivity : SimpleActivity() {
         binding.holdStatusLabel.beInvisibleIf(!isOnHold)
     }
 
+    private fun showCallerBadge(badge: CallerBadge.Badge?) {
+        binding.callerBadge.apply {
+            beVisibleIf(badge != null)
+            if (badge == null) return
+            text = getString(badge.text)
+            val color = if (badge.kind == CallerBadge.Kind.VERIFIED) VERIFIED_COLOR else WARNING_COLOR
+            setTextColor(color)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = resources.displayMetrics.density * BADGE_CORNER_DP
+                setColor(color.adjustAlpha(BADGE_FILL_ALPHA))
+            }
+        }
+    }
+
     private fun updateOtherPersonsInfo(contact: CallContact, avatarUri: String?) {
         binding.apply {
             val (name, _, number, numberLabel) = contact
@@ -1125,6 +1143,7 @@ class CallActivity : SimpleActivity() {
     private fun updateCallContactInfo(call: Call?) {
         val targetCall = call ?: CallManager.getPrimaryCall() ?: return
         val currentHandle = targetCall.details?.handle?.toString() ?: ""
+        showCallerBadge(CallerBadge.forCall(targetCall))
 
         // 1. Instant update with fast call contact ONLY if no contact info has been loaded yet for this call
         if (callContact == null || lastLoadedCallHandle != currentHandle || callContact?.number.isNullOrEmpty()) {

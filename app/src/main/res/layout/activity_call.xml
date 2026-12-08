@@ -278,12 +278,32 @@
         android:layout_marginTop="@dimen/normal_margin"
         android:gravity="center_horizontal"
         android:textSize="@dimen/call_status_text_size"
-        app:layout_constraintBottom_toTopOf="@id/call_status_label"
+        app:layout_constraintBottom_toTopOf="@id/caller_badge"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/caller_name_label"
         android:textDirection="firstStrongLtr"
         tools:text="+1 (123) 456-7890" />
+
+    <!-- Whether the carrier verified the caller's number (STIR/SHAKEN), and other warnings. -->
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/caller_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/small_margin"
+        android:gravity="center"
+        android:paddingStart="@dimen/medium_margin"
+        android:paddingTop="@dimen/tiny_margin"
+        android:paddingEnd="@dimen/medium_margin"
+        android:paddingBottom="@dimen/tiny_margin"
+        android:textSize="@dimen/normal_text_size"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/call_status_label"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/caller_number"
+        tools:text="Verified number"
+        tools:visibility="visible" />
 
     <org.fossify.commons.views.MyTextView
         android:id="@+id/call_status_label"
@@ -295,7 +315,7 @@
         app:layout_constraintBottom_toTopOf="@id/hold_status_label"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/caller_number"
+        app:layout_constraintTop_toBottomOf="@+id/caller_badge"
         tools:text="Is Calling" />
 
     <TextView
