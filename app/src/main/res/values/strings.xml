@@ -417,4 +417,10 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="phonetic_given_name">Phonetic first name</string>
     <string name="phonetic_middle_name">Phonetic middle name</string>
     <string name="phonetic_family_name">Phonetic last name</string>
+    <string name="settings_tab_appearance">Appearance</string>
+    <string name="settings_tab_general">General</string>
+    <string name="settings_tab_contacts">Contacts</string>
+    <string name="settings_tab_calls">Calls</string>
+    <string name="settings_tab_dialpad">Dialpad</string>
+    <string name="settings_tab_backup">Backup</string>
 </resources>

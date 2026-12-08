@@ -8,6 +8,7 @@ import org.fossify.commons.extensions.canUseFullScreenIntent
 import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import android.view.View
+import com.novadial.phone.helpers.SettingsTabs
 import com.novadial.phone.helpers.ContactSections
 import com.novadial.phone.helpers.ContactApps
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_EMAIL
@@ -110,10 +111,15 @@ class SettingsActivity : SimpleActivity() {
         refreshMenuItems()
 
         binding.apply {
-            setupEdgeToEdge(padBottomSystem = listOf(settingsNestedScrollview))
-            setupMaterialScrollListener(binding.settingsNestedScrollview, binding.settingsAppbar)
+            // Eupheme: the settings in tabs, one scrolling page each.
+            settingsTabs = SettingsTabs.install(
+                this@SettingsActivity, settingsAppbar, settingsNestedScrollview, settingsHolder
+            ) { page -> setupMaterialScrollListener(page, settingsAppbar) }
+            setupEdgeToEdge(padBottomSystem = settingsTabs.pages)
         }
     }
+
+    private lateinit var settingsTabs: SettingsTabs
 
     override fun onResume() {
         super.onResume()
@@ -168,6 +174,8 @@ class SettingsActivity : SimpleActivity() {
         setupExportContacts()
         setupImportContacts()
         updateTextColors(binding.settingsHolder)
+        settingsTabs.pages.forEach { updateTextColors(it) }
+        settingsTabs.updateColors()
 
         binding.apply {
             arrayOf(

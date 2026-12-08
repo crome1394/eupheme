@@ -152,6 +152,11 @@ class Config(context: Context) : BaseConfig(context) {
             .putStringSet(EDITOR_FIELDS_KNOWN, EditorFields.ALL.map { it.first }.toSet())
             .apply()
 
+    // The Settings tab last open (a SettingsTabs.Tab name).
+    var lastSettingsTab: String
+        get() = prefs.getString(LAST_SETTINGS_TAB, "").orEmpty()
+        set(tab) = prefs.edit().putString(LAST_SETTINGS_TAB, tab).apply()
+
     // Spam warnings from FTC reports: on or off, the api.data.gov key, and the last update.
     var spamWarnings: Boolean
         get() = prefs.getBoolean(SPAM_WARNINGS, false)
