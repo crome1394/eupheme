@@ -260,7 +260,7 @@
             android:exported="false"
             android:label="@string/ongoing_call"
             android:launchMode="singleInstance"
-            android:taskAffinity="com.novadial.phone.incall"
+            android:taskAffinity="${applicationId}.incall"
             android:screenOrientation="portrait"
             android:showOnLockScreen="true" />
 

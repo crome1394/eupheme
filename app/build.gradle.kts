@@ -200,7 +200,8 @@ android {
         )
     }
 
-    namespace = project.property("APP_ID").toString()
+    // The code keeps NovaDial's package (so it merges with upstream); only the installed app id is Eupheme's.
+    namespace = "com.novadial.phone"
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
