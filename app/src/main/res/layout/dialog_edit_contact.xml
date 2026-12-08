@@ -211,6 +211,33 @@
             android:inputType="textCapWords"
             android:textSize="15sp" />
 
+        <org.fossify.commons.views.MyEditText
+            android:id="@+id/edit_job_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/job_title"
+            android:inputType="textCapWords"
+            android:textSize="15sp" />
+
+        <org.fossify.commons.views.MyEditText
+            android:id="@+id/edit_department"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/department"
+            android:inputType="textCapWords"
+            android:textSize="15sp" />
+
+        <org.fossify.commons.views.MyEditText
+            android:id="@+id/edit_website"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/website"
+            android:inputType="textUri"
+            android:textSize="15sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

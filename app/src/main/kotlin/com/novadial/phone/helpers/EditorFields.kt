@@ -18,6 +18,9 @@ object EditorFields {
     const val MIDDLE_NAME = "middle_name"
     const val NICKNAME = "nickname"
     const val COMPANY = "company"
+    const val JOB_TITLE = "job_title"
+    const val DEPARTMENT = "department"
+    const val WEBSITE = "website"
     const val EMAIL = "email"
     const val ADDRESS = "address"
     const val NOTES = "notes"
@@ -28,7 +31,10 @@ object EditorFields {
         MIDDLE_NAME to R.string.middle_name,
         NICKNAME to R.string.field_nickname,
         COMPANY to R.string.company,
+        JOB_TITLE to R.string.job_title,
+        DEPARTMENT to R.string.department,
         EMAIL to R.string.email,
+        WEBSITE to R.string.website,
         ADDRESS to R.string.field_postal_address,
         NOTES to R.string.notes,
         CALL_WALLPAPER to R.string.call_wallpaper
