@@ -1205,13 +1205,8 @@ class ContactDetailsActivity : SimpleActivity() {
                     orientation = LinearLayout.VERTICAL
                     setPadding(0, padding, 0, padding)
                 }
-                column.addView(TextView(this).apply {
-                    text = contactName.ifEmpty { getString(R.string.all_details) }
-                    setPadding(padding, 0, padding, 0)
-                    textSize = SHEET_TITLE_SP
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(textColor)
-                })
+                val sheet = BottomSheetDialog(this)
+                column.addView(allDetailsHeader(textColor, padding) { sheet.dismiss() })
                 column.addView(android.widget.Space(this), LinearLayout.LayoutParams(0, padding))
                 // One card per group, like the cards on the contact screen.
                 for ((groupName, groupLines) in lines.groupBy { it.groupName }) {
@@ -1226,7 +1221,6 @@ class ContactDetailsActivity : SimpleActivity() {
                     setPadding(padding, padding / 2, padding, padding / 2)
                     setOnClickListener { openInContactsApp() }
                 })
-                val sheet = BottomSheetDialog(this)
                 sheet.setContentView(androidx.core.widget.NestedScrollView(this).apply {
                     setBackgroundColor(backgroundColor)
                     addView(column)
@@ -1234,6 +1228,47 @@ class ContactDetailsActivity : SimpleActivity() {
                 sheet.show()
             }
         }
+    }
+
+    /** The All details header: the contact's photo when there is one, the name, and a close button. */
+    private fun allDetailsHeader(textColor: Int, padding: Int, close: () -> Unit): View {
+        val density = resources.displayMetrics.density
+        val hasPhoto = currentPhotoUriString.isNotEmpty()
+        val header = android.widget.FrameLayout(this)
+        val titleColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = if (hasPhoto) android.view.Gravity.CENTER_HORIZONTAL else android.view.Gravity.START
+            // Room for the close button on the right; with a photo, the same on the left keeps it centred.
+            val closeRoom = padding + (SHEET_CLOSE_DP * density).toInt()
+            setPadding(if (hasPhoto) closeRoom else padding, 0, closeRoom, 0)
+        }
+        if (hasPhoto) {
+            val size = (SHEET_PHOTO_DP * density).toInt()
+            titleColumn.addView(ImageView(this).also {
+                SimpleContactsHelper(this).loadContactImage(currentPhotoUriString, it, contactName)
+            }, LinearLayout.LayoutParams(size, size).apply { bottomMargin = padding / 2 })
+        }
+        titleColumn.addView(TextView(this).apply {
+            text = contactName.ifEmpty { getString(R.string.all_details) }
+            textSize = SHEET_TITLE_SP
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(textColor)
+            if (hasPhoto) gravity = android.view.Gravity.CENTER_HORIZONTAL
+        })
+        header.addView(titleColumn, android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
+        val closeSize = (SHEET_CLOSE_DP * density).toInt()
+        header.addView(ImageView(this).apply {
+            setImageResource(org.fossify.commons.R.drawable.ic_cross_vector)
+            setColorFilter(textColor)
+            contentDescription = getString(org.fossify.commons.R.string.close)
+            val inset = closeSize / 4
+            setPadding(inset, inset, inset, inset)
+            setBackgroundResource(R.drawable.selector_clickable_circle)
+            setOnClickListener { close() }
+        }, android.widget.FrameLayout.LayoutParams(closeSize, closeSize, android.view.Gravity.END or android.view.Gravity.TOP).apply {
+            marginEnd = padding / 2
+        })
+        return header
     }
 
     /** Opens this contact in the phone's contacts app, never in this app. */
@@ -2761,6 +2796,8 @@ class ContactDetailsActivity : SimpleActivity() {
         private const val SHEET_PADDING_DP = 20
         private const val SHEET_TITLE_SP = 20f
         private const val SHEET_GROUP_SP = 14f
+        private const val SHEET_PHOTO_DP = 96
+        private const val SHEET_CLOSE_DP = 48
         const val EXTRA_RAW_ID = "raw_id"
         const val EXTRA_LOOKUP_KEY = "lookup_key"
         const val EXTRA_PHONE_NUMBER = "extra_phone_number"
