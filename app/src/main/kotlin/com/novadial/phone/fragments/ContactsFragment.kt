@@ -4,6 +4,8 @@ import com.novadial.phone.helpers.ListCountFooter
 import com.reddit.indicatorfastscroll.FastScrollItemIndicator
 import com.novadial.phone.helpers.CompanyGroups
 import com.novadial.phone.helpers.ListHeadings
+import org.fossify.commons.helpers.ensureBackgroundThread
+import com.novadial.phone.helpers.ContactLabels
 import android.content.Context
 import android.util.AttributeSet
 import org.fossify.commons.adapters.MyRecyclerViewAdapter
@@ -66,6 +68,18 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
         }.also { binding.fragmentList.addItemDecoration(it) }
     }
 
+    private var listedContacts = ArrayList<Contact>()
+
+    /** The contacts the list shows when not searching: those whose labels are chosen under Labels. */
+    private fun byLabel(contacts: List<Contact>): ArrayList<Contact> {
+        val config = context.config
+        if (config.hiddenLabels.isEmpty() && config.showUnlabelledContacts) return ArrayList(contacts)
+        val labels = ContactLabels.load(context)
+        return ArrayList(contacts.filter {
+            ContactLabels.isShown(labels.of(it.contactId), config.hiddenLabels, config.showUnlabelledContacts)
+        })
+    }
+
     override fun onFinishInflate() {
         super.onFinishInflate()
         binding = FragmentLettersLayoutBinding.bind(FragmentContactsBinding.bind(this).contactsFragment)
@@ -124,12 +138,15 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
 
     override fun refreshItems(invalidate: Boolean, callback: (() -> Unit)?) {
         com.novadial.phone.helpers.ContactsCache.getContacts(context, forceRefresh = invalidate, includeWithoutNumbers = true) { contacts ->
-            allContacts = ArrayList(com.novadial.phone.helpers.ContactsCache.visibleOnly(context, contacts))
-            (activity as? MainActivity)?.cacheContacts()
+            ensureBackgroundThread {
+                allContacts = ArrayList(com.novadial.phone.helpers.ContactsCache.visibleOnly(context, contacts))
+                listedContacts = byLabel(allContacts)
+                (activity as? MainActivity)?.cacheContacts()
 
-            activity?.runOnUiThread {
-                gotContacts(ordered(allContacts))
-                callback?.invoke()
+                activity?.runOnUiThread {
+                    gotContacts(ordered(listedContacts))
+                    callback?.invoke()
+                }
             }
         }
     }
@@ -194,7 +211,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     override fun onSearchClosed() {
         binding.fragmentPlaceholder.beVisibleIf(allContacts.isEmpty())
         isSearching = false
-        val shown = ordered(allContacts)
+        val shown = ordered(listedContacts)
         (binding.fragmentList.adapter as? ContactsAdapter)?.updateItems(shown)
         setupLetterFastScroller(shown)
     }

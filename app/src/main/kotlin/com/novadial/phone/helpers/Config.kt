@@ -127,6 +127,14 @@ class Config(context: Context) : BaseConfig(context) {
     var showContactsWithoutNumbers: Boolean
         get() = prefs.getBoolean(SHOW_CONTACTS_WITHOUT_NUMBERS, false)
         set(show) = prefs.edit().putBoolean(SHOW_CONTACTS_WITHOUT_NUMBERS, show).apply()
+    // Contacts tab: labels whose contacts are hidden (lowercased), and whether unlabelled contacts show.
+    var hiddenLabels: Set<String>
+        get() = prefs.getStringSet(HIDDEN_LABELS, emptySet()) ?: emptySet()
+        set(labels) = prefs.edit().putStringSet(HIDDEN_LABELS, labels).apply()
+
+    var showUnlabelledContacts: Boolean
+        get() = prefs.getBoolean(SHOW_UNLABELLED_CONTACTS, true)
+        set(show) = prefs.edit().putBoolean(SHOW_UNLABELLED_CONTACTS, show).apply()
 
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)
