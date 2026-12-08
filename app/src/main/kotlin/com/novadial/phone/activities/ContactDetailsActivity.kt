@@ -11,6 +11,14 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import java.time.LocalDate
+import com.novadial.phone.helpers.withNameDetails
+import com.novadial.phone.helpers.NameDetails
+import com.novadial.phone.helpers.EditorColors
+import com.novadial.phone.helpers.EditorExtras
+import com.novadial.phone.helpers.EditorLabels
+import com.novadial.phone.helpers.EditorListView
+import com.novadial.phone.helpers.EditorList
+import android.provider.ContactsContract.CommonDataKinds.Website
 import android.widget.TextView
 import android.graphics.Typeface
 import android.content.pm.PackageManager
@@ -23,7 +31,6 @@ import android.provider.ContactsContract.CommonDataKinds.Relation
 import android.provider.ContactsContract.CommonDataKinds.Im
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
-import android.provider.ContactsContract.CommonDataKinds.Website
 import android.provider.ContactsContract.CommonDataKinds.Organization
 import android.provider.ContactsContract.CommonDataKinds.Event
 import org.fossify.commons.extensions.copyToClipboard
@@ -166,9 +173,15 @@ class ContactDetailsActivity : SimpleActivity() {
     private var nicknameRow: DetailRow? = null
     private var organizationIds: List<Long> = emptyList()
     private var organization = OrganizationParts()
-    private var websiteRow: DetailRow? = null
-    private var addressRow: DetailRow? = null
-    private var addressParts = PostalParts()
+    // Lists edited as rows (websites, addresses, dates, relationships), name extras and labels, as stored.
+    private var listRows: Map<EditorList.Kind, List<EditorList.Row>> = emptyMap()
+    private var nameDetails = NameDetails()
+    private var labelIds: Set<Long> = emptySet()
+
+    // The editor's views for them while it is open.
+    private var editorLists: List<EditorListView> = emptyList()
+    private var nameDetailFields: List<EditText> = emptyList()
+    private var chosenLabels: Pair<Set<Long>, Set<Long>>? = null // (chosen, offered) once the user picked
     private var noteRow: DetailRow? = null
 
     /** An email row in the editor; [dataIds] is empty for one being added. */
@@ -588,12 +601,18 @@ class ContactDetailsActivity : SimpleActivity() {
                 firstName = ""
                 middleName = ""
                 surname = ""
+                nameDetails = NameDetails()
                 val nameDataUri = ContactsContract.Data.CONTENT_URI
                 val nameProjection = arrayOf(
                     ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME,
                     ContactsContract.CommonDataKinds.StructuredName.MIDDLE_NAME,
                     ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME,
-                    ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME
+                    ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.StructuredName.PREFIX,
+                    ContactsContract.CommonDataKinds.StructuredName.SUFFIX,
+                    ContactsContract.CommonDataKinds.StructuredName.PHONETIC_GIVEN_NAME,
+                    ContactsContract.CommonDataKinds.StructuredName.PHONETIC_MIDDLE_NAME,
+                    ContactsContract.CommonDataKinds.StructuredName.PHONETIC_FAMILY_NAME
                 )
                 val nameSelection = "${ContactsContract.Data.CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?"
                 val nameArgs = arrayOf(contactId.toString(), ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
@@ -607,6 +626,7 @@ class ContactDetailsActivity : SimpleActivity() {
                         firstName = if (givenIdx >= 0) cursor.getString(givenIdx) ?: "" else ""
                         middleName = if (middleIdx >= 0) cursor.getString(middleIdx) ?: "" else ""
                         surname = if (familyIdx >= 0) cursor.getString(familyIdx) ?: "" else ""
+                        nameDetails = NameDetails((4..8).map { cursor.getString(it)?.trim().orEmpty() })
 
                         val rawFallback = if (displayIdx >= 0) cursor.getString(displayIdx) ?: contactName else contactName
                         contactName = getFormattedContactName(firstName, middleName, surname, rawFallback, this@ContactDetailsActivity)
@@ -760,9 +780,7 @@ class ContactDetailsActivity : SimpleActivity() {
         val kinds = listOf(
             Email.CONTENT_ITEM_TYPE,
             Nickname.CONTENT_ITEM_TYPE,
-            StructuredPostal.CONTENT_ITEM_TYPE,
-            Note.CONTENT_ITEM_TYPE,
-            Website.CONTENT_ITEM_TYPE
+            Note.CONTENT_ITEM_TYPE
         )
         val found = kinds.associateWith { ArrayList<Pair<Long, DetailRow>>() }
         // DATA1 is the value, DATA2 the type and DATA3 the custom label for all these kinds.
@@ -782,11 +800,10 @@ class ContactDetailsActivity : SimpleActivity() {
         }
         emailRows = DetailEdits.group(found.getValue(Email.CONTENT_ITEM_TYPE))
         nicknameRow = DetailEdits.group(found.getValue(Nickname.CONTENT_ITEM_TYPE)).firstOrNull()
-        addressRow = DetailEdits.group(found.getValue(StructuredPostal.CONTENT_ITEM_TYPE)).firstOrNull()
-        addressParts = addressRow?.dataIds?.firstOrNull()?.let(::loadAddressParts) ?: PostalParts()
         noteRow = DetailEdits.group(found.getValue(Note.CONTENT_ITEM_TYPE)).firstOrNull()
-        websiteRow = DetailEdits.group(found.getValue(Website.CONTENT_ITEM_TYPE)).firstOrNull()
         loadOrganization()
+        listRows = EDITOR_LISTS.associateWith { EditorList.load(this, contactId, it) }
+        labelIds = EditorLabels.of(this, contactId)
     }
 
     private fun bindEmails() {
@@ -1305,19 +1322,6 @@ class ContactDetailsActivity : SimpleActivity() {
         }
     }
 
-    /** An address's parts; one saved as a single line (no parts) comes back as the street. */
-    private fun loadAddressParts(dataId: Long): PostalParts? {
-        val projection = arrayOf(
-            StructuredPostal.FORMATTED_ADDRESS, StructuredPostal.STREET, StructuredPostal.CITY,
-            StructuredPostal.REGION, StructuredPostal.POSTCODE, StructuredPostal.COUNTRY
-        )
-        return contentResolver.query(Data.CONTENT_URI, projection, "${Data._ID} = ?", arrayOf(dataId.toString()), null)?.use { cursor ->
-            if (!cursor.moveToFirst()) return@use null
-            val v = (0..5).map { cursor.getString(it).orEmpty() }
-            PostalParts(v[1], v[2], v[3], v[4], v[5]).takeUnless { it.isBlank() } ?: PostalParts(street = v[0])
-        }
-    }
-
     private fun sendEmailTo(address: String) {
         try {
             startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", address, null)))
@@ -1389,43 +1393,18 @@ class ContactDetailsActivity : SimpleActivity() {
         }
     }
 
-    /**
-     * Saves the address as its parts, which DAVx5 syncs as the card's street, city, region, postcode
-     * and country. The single-line address is left empty for the provider to rebuild from them.
-     */
-    private fun addAddressOps(ops: ArrayList<ContentProviderOperation>, rawId: Long, address: PostalParts) {
-        if (address == addressParts.trimmed()) return
-        val existing = addressRow?.dataIds.orEmpty()
-        when {
-            address.isBlank() -> existing.forEach { id ->
-                ops.add(ContentProviderOperation.newDelete(Data.CONTENT_URI).withSelection("${Data._ID} = ?", arrayOf(id.toString())).build())
-            }
-            existing.isNotEmpty() -> existing.forEach { id ->
-                ops.add(
-                    ContentProviderOperation.newUpdate(Data.CONTENT_URI)
-                        .withSelection("${Data._ID} = ?", arrayOf(id.toString()))
-                        .withAddress(address)
-                        .build()
-                )
-            }
-            else -> ops.add(
-                ContentProviderOperation.newInsert(Data.CONTENT_URI)
-                    .withValue(Data.RAW_CONTACT_ID, rawId)
-                    .withValue(Data.MIMETYPE, StructuredPostal.CONTENT_ITEM_TYPE)
-                    .withAddress(address)
-                    .withValue(StructuredPostal.TYPE, StructuredPostal.TYPE_HOME)
-                    .build()
-            )
+    /** Saves the edited lists, name extras are written with the name, and labels joined or left. */
+    private fun addExtraOps(
+        ops: ArrayList<ContentProviderOperation>,
+        extras: EditorExtras,
+        newRow: () -> ContentProviderOperation.Builder
+    ) {
+        for ((kind, edited) in extras.lists) {
+            ops += EditorList.operations(kind, EditorList.plan(listRows[kind].orEmpty(), edited), newRow)
         }
-    }
-
-    private fun ContentProviderOperation.Builder.withAddress(address: PostalParts) = apply {
-        withValue(StructuredPostal.FORMATTED_ADDRESS, null)
-        withValue(StructuredPostal.STREET, address.street.ifEmpty { null })
-        withValue(StructuredPostal.CITY, address.city.ifEmpty { null })
-        withValue(StructuredPostal.REGION, address.region.ifEmpty { null })
-        withValue(StructuredPostal.POSTCODE, address.postcode.ifEmpty { null })
-        withValue(StructuredPostal.COUNTRY, address.country.ifEmpty { null })
+        extras.labels?.let { (chosen, offered) ->
+            ops += EditorLabels.operations(contactId, chosen - labelIds, (labelIds intersect offered) - chosen, newRow)
+        }
     }
 
     private fun addDetailOps(
@@ -1711,12 +1690,6 @@ class ContactDetailsActivity : SimpleActivity() {
                 dialogBinding.editCompany,
                 dialogBinding.editJobTitle,
                 dialogBinding.editDepartment,
-                dialogBinding.editWebsite,
-                dialogBinding.editAddress,
-                dialogBinding.editAddressCity,
-                dialogBinding.editAddressRegion,
-                dialogBinding.editAddressPostcode,
-                dialogBinding.editAddressCountry,
                 dialogBinding.editNotes
             )
             for (et in editTexts) {
@@ -1915,20 +1888,20 @@ class ContactDetailsActivity : SimpleActivity() {
                 dialogBinding.editCompany.setText(organization.company)
                 dialogBinding.editJobTitle.setText(organization.title)
                 dialogBinding.editDepartment.setText(organization.department)
-                dialogBinding.editWebsite.setText(websiteRow?.value.orEmpty())
-                dialogBinding.editAddress.setText(addressParts.street)
-                dialogBinding.editAddressCity.setText(addressParts.city)
-                dialogBinding.editAddressRegion.setText(addressParts.region)
-                dialogBinding.editAddressPostcode.setText(addressParts.postcode)
-                dialogBinding.editAddressCountry.setText(addressParts.country)
                 dialogBinding.editNotes.setText(noteRow?.value.orEmpty())
             }
 
             setupEditorFields(
-                dialogBinding, dialogAccentColor,
+                dialogBinding,
+                EditorColors(
+                    dialogAccentColor, dialogTextColor, dialogHintColor, dialogBinding.emailsHeader.currentTextColor
+                ),
                 hasEmails = editEmailList.any { it.value.isNotBlank() },
-                hasWallpaper = !existingBg.isNullOrEmpty()
-            )
+                hasWallpaper = !existingBg.isNullOrEmpty(),
+                isExisting = isExisting
+            ) {
+                availableAccounts.getOrNull(dialogBinding.editAccountSpinner.selectedItemPosition)
+            }
 
             dialogBinding.cancelEditButton.setOnClickListener {
                 editDialog?.dismiss()
@@ -1987,27 +1960,24 @@ class ContactDetailsActivity : SimpleActivity() {
                     dialogBinding.editJobTitle.text.toString(),
                     dialogBinding.editDepartment.text.toString()
                 ).trimmed()
-                val website = dialogBinding.editWebsite.text.toString().trim()
                 collectEditEmails()
                 val emails = editEmailList.map { DetailRow(it.dataIds, it.value, it.type, it.label) }
-                val address = PostalParts(
-                    dialogBinding.editAddress.text.toString(),
-                    dialogBinding.editAddressCity.text.toString(),
-                    dialogBinding.editAddressRegion.text.toString(),
-                    dialogBinding.editAddressPostcode.text.toString(),
-                    dialogBinding.editAddressCountry.text.toString()
-                ).trimmed()
+                val extras = EditorExtras(
+                    lists = editorLists.associate { it.kind to it.rows() },
+                    name = NameDetails(nameDetailFields.map { it.text.toString().trim() }),
+                    labels = chosenLabels
+                )
                 val notes = dialogBinding.editNotes.text.toString().trim()
 
                 if (contactId == -1L) {
                     saveNewContact(
                         newFirstName, newMiddleName, newSurname, editPhoneList, selectedPhotoUri,
-                        accountName, accountType, nickname, emails, address, notes, company, website
+                        accountName, accountType, nickname, emails, notes, company, extras
                     )
                 } else {
                     saveContactEdits(
                         newFirstName, newMiddleName, newSurname, editPhoneList, selectedPhotoUri,
-                        accountName, accountType, nickname, emails, address, notes, company, website
+                        accountName, accountType, nickname, emails, notes, company, extras
                     )
                 }
                 editDialog?.dismiss()
@@ -2124,10 +2094,9 @@ class ContactDetailsActivity : SimpleActivity() {
         accountType: String? = null,
         nickname: String? = null,
         emails: List<DetailRow> = emptyList(),
-        address: PostalParts = PostalParts(),
         notes: String? = null,
         company: OrganizationParts = OrganizationParts(),
-        website: String = ""
+        extras: EditorExtras = EditorExtras()
     ) {
         binding.progressIndicator.beVisible()
         ensureBackgroundThread {
@@ -2197,6 +2166,7 @@ class ContactDetailsActivity : SimpleActivity() {
                                 .withValue(ContactsContract.CommonDataKinds.StructuredName.MIDDLE_NAME, newMiddleName)
                                 .withValue(ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME, newFamilyName)
                                 .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, listOf(newGivenName, newMiddleName, newFamilyName).filter { it.isNotBlank() }.joinToString(" "))
+                                .withNameDetails(extras.name)
                             ops.add(builder.build())
                         }
                     }
@@ -2210,6 +2180,7 @@ class ContactDetailsActivity : SimpleActivity() {
                         .withValue(ContactsContract.CommonDataKinds.StructuredName.MIDDLE_NAME, newMiddleName)
                         .withValue(ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME, newFamilyName)
                         .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, listOf(newGivenName, newMiddleName, newFamilyName).filter { it.isNotBlank() }.joinToString(" "))
+                        .withNameDetails(extras.name)
                     ops.add(builder.build())
                 }
 
@@ -2220,11 +2191,12 @@ class ContactDetailsActivity : SimpleActivity() {
                     listOfNotNull(
                         DetailEdits.planSingle(nicknameRow, nickname.orEmpty(), Nickname.TYPE_DEFAULT)
                             ?.let { Nickname.CONTENT_ITEM_TYPE to it },
-                        DetailEdits.planSingle(noteRow, notes.orEmpty(), 0)?.let { Note.CONTENT_ITEM_TYPE to it },
-                        DetailEdits.planSingle(websiteRow, website, Website.TYPE_HOMEPAGE)
-                            ?.let { Website.CONTENT_ITEM_TYPE to it }
+                        DetailEdits.planSingle(noteRow, notes.orEmpty(), 0)?.let { Note.CONTENT_ITEM_TYPE to it }
                     ).forEach { (mimeType, op) -> addDetailOps(ops, primaryRawId, mimeType, listOf(op)) }
-                    addAddressOps(ops, primaryRawId, address)
+                    addExtraOps(ops, extras) {
+                        ContentProviderOperation.newInsert(Data.CONTENT_URI)
+                            .withValue(Data.RAW_CONTACT_ID, primaryRawId)
+                    }
                     addOrganizationOps(ops, primaryRawId, company)
                 }
 
@@ -2379,10 +2351,9 @@ class ContactDetailsActivity : SimpleActivity() {
         accountType: String? = null,
         nickname: String? = null,
         emails: List<DetailRow> = emptyList(),
-        address: PostalParts = PostalParts(),
         notes: String? = null,
         company: OrganizationParts = OrganizationParts(),
-        website: String = ""
+        extras: EditorExtras = EditorExtras()
     ) {
         binding.progressIndicator.beVisible()
         ensureBackgroundThread {
@@ -2413,6 +2384,7 @@ class ContactDetailsActivity : SimpleActivity() {
 
                 val fullName = listOf(newGivenName, newMiddleName, newFamilyName).filter { it.isNotBlank() }.joinToString(" ")
                 nameBuilder.withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, fullName)
+                nameBuilder.withNameDetails(extras.name)
                 ops.add(nameBuilder.build())
 
                 if (!nickname.isNullOrBlank()) {
@@ -2438,16 +2410,6 @@ class ContactDetailsActivity : SimpleActivity() {
                     )
                 }
 
-                if (website.isNotBlank()) {
-                    ops.add(
-                        ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
-                            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactInsertIndex)
-                            .withValue(ContactsContract.Data.MIMETYPE, Website.CONTENT_ITEM_TYPE)
-                            .withValue(Website.URL, website)
-                            .withValue(Website.TYPE, Website.TYPE_HOMEPAGE)
-                            .build()
-                    )
-                }
 
                 for (email in emails.filter { it.value.isNotBlank() }) {
                     ops.add(
@@ -2461,15 +2423,12 @@ class ContactDetailsActivity : SimpleActivity() {
                     )
                 }
 
-                if (!address.isBlank()) {
-                    ops.add(
-                        ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
-                            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactInsertIndex)
-                            .withValue(ContactsContract.Data.MIMETYPE, StructuredPostal.CONTENT_ITEM_TYPE)
-                            .withAddress(address)
-                            .withValue(StructuredPostal.TYPE, StructuredPostal.TYPE_HOME)
-                            .build()
-                    )
+                // Lists start empty for a new contact, so every row is an insert into the new raw contact.
+                listRows = emptyMap()
+                labelIds = emptySet()
+                addExtraOps(ops, extras) {
+                    ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                        .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactInsertIndex)
                 }
 
                 if (!notes.isNullOrBlank()) {
@@ -2860,13 +2819,23 @@ class ContactDetailsActivity : SimpleActivity() {
      * Labels the editor's text fields and hides the optional ones turned off in Settings, unless
      * they have something in them. "More fields" brings the hidden ones back for this edit.
      */
-    private fun setupEditorFields(form: DialogEditContactBinding, accentColor: Int, hasEmails: Boolean, hasWallpaper: Boolean) {
+    @Suppress("LongMethod")
+    private fun setupEditorFields(
+        form: DialogEditContactBinding,
+        colors: EditorColors,
+        hasEmails: Boolean,
+        hasWallpaper: Boolean,
+        isExisting: Boolean,
+        currentAccount: () -> com.novadial.phone.helpers.AccountUtils.ContactAccount?
+    ) {
+        val accentColor = colors.accent
+        nameDetailFields = addNameDetailFields(form, colors, if (isExisting) nameDetails else NameDetails())
+        editorLists = addEditorLists(form, colors, isExisting)
+        val labelsRow = addLabelsRow(form, colors, isExisting, currentAccount)
         val texts = listOf(
             form.editFirstName, form.editMiddleName, form.editSurname, form.editNickname,
-            form.editCompany, form.editJobTitle, form.editDepartment, form.editWebsite,
-            form.editAddress, form.editAddressCity, form.editAddressRegion,
-            form.editAddressPostcode, form.editAddressCountry, form.editNotes
-        )
+            form.editCompany, form.editJobTitle, form.editDepartment, form.editNotes
+        ) + nameDetailFields
         texts.forEach { EditorFields.addLabel(it, accentColor) }
 
         val hidden = config.hiddenEditorFields
@@ -2886,18 +2855,22 @@ class ContactDetailsActivity : SimpleActivity() {
         text(EditorFields.COMPANY, form.editCompany)
         text(EditorFields.JOB_TITLE, form.editJobTitle)
         text(EditorFields.DEPARTMENT, form.editDepartment)
-        text(EditorFields.WEBSITE, form.editWebsite)
+        fun list(key: String, kind: EditorList.Kind) = editorLists.first { it.kind === kind }.let { list ->
+            field(key, list.hasValue()) { list.view.beVisibleIf(it) }
+        }
+        field(EditorFields.NAME_DETAILS, nameDetailFields.any { it.text.isNotBlank() }) { show ->
+            nameDetailFields.forEach { EditorFields.setFieldVisible(it, show) }
+        }
+        list(EditorFields.WEBSITE, EditorList.WEBSITES)
         field(EditorFields.EMAIL, hasEmails) {
             (form.emailsHeader.parent as View).beVisibleIf(it)
             form.editEmailsContainer.beVisibleIf(it)
         }
-        val addressFields = listOf(
-            form.editAddress, form.editAddressCity, form.editAddressRegion, form.editAddressPostcode, form.editAddressCountry
-        )
-        field(EditorFields.ADDRESS, addressFields.any { !it.text.isNullOrBlank() }) { show ->
-            addressFields.forEach { EditorFields.setFieldVisible(it, show) }
-        }
+        list(EditorFields.ADDRESS, EditorList.ADDRESSES)
+        list(EditorFields.DATES, EditorList.DATES)
+        list(EditorFields.RELATIONS, EditorList.RELATIONS)
         text(EditorFields.NOTES, form.editNotes)
+        field(EditorFields.LABELS, isExisting && labelIds.isNotEmpty()) { labelsRow.beVisibleIf(it) }
         field(EditorFields.CALL_WALLPAPER, hasWallpaper) {
             wallpaperColumn.beVisibleIf(it)
             wallpaperDivider?.beVisibleIf(it)
@@ -2915,7 +2888,125 @@ class ContactDetailsActivity : SimpleActivity() {
                 toggles.forEach { show -> show(true) }
                 beGone()
             }
-        }, notesParent.indexOfChild(form.editNotes) + 1)
+        }, notesParent.indexOfChild(labelsRow) + 1)
+    }
+
+    /** Name prefix and suffix around the name fields, phonetic names after them. */
+    private fun addNameDetailFields(
+        form: DialogEditContactBinding,
+        colors: EditorColors,
+        details: NameDetails
+    ): List<EditText> {
+        val parent = form.editFirstName.parent as ViewGroup
+        fun field(hint: Int, value: String, after: View?, before: View? = null) = EditText(this).apply {
+            this.hint = getString(hint)
+            setText(value)
+            setTextColor(colors.text)
+            setHintTextColor(colors.hint)
+            backgroundTintList = ColorStateList.valueOf(colors.hint)
+            textSize = EDITOR_FIELD_SP
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PERSON_NAME or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            val index = if (before != null) parent.indexOfChild(before) else parent.indexOfChild(after) + 1
+            val params = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            parent.addView(this, index, params)
+        }
+        val prefix = field(R.string.name_prefix, details.prefix, null, before = form.editFirstName)
+        val suffix = field(R.string.name_suffix, details.suffix, form.editSurname)
+        val phoneticGiven = field(R.string.phonetic_given_name, details.phoneticGiven, suffix)
+        val phoneticMiddle = field(R.string.phonetic_middle_name, details.phoneticMiddle, phoneticGiven)
+        val phoneticFamily = field(R.string.phonetic_family_name, details.phoneticFamily, phoneticMiddle)
+        return listOf(prefix, suffix, phoneticGiven, phoneticMiddle, phoneticFamily)
+    }
+
+    /** Websites after the company, addresses after the emails, then dates and relationships. */
+    private fun addEditorLists(
+        form: DialogEditContactBinding,
+        colors: EditorColors,
+        isExisting: Boolean
+    ): List<EditorListView> {
+        val parent = form.editNotes.parent as ViewGroup
+        fun list(kind: EditorList.Kind, after: View): EditorListView {
+            val rows = if (isExisting) listRows[kind].orEmpty() else emptyList()
+            return EditorListView(this, kind, rows, colors).also {
+                parent.addView(it.view, parent.indexOfChild(after) + 1)
+            }
+        }
+        val websites = list(EditorList.WEBSITES, form.editDepartment)
+        val addresses = list(EditorList.ADDRESSES, form.editEmailsContainer)
+        val dates = list(EditorList.DATES, addresses.view)
+        val relations = list(EditorList.RELATIONS, dates.view)
+        return listOf(websites, addresses, dates, relations)
+    }
+
+    /** A Labels row after the notes: the chosen labels, tap to change them. */
+    private fun addLabelsRow(
+        form: DialogEditContactBinding,
+        colors: EditorColors,
+        isExisting: Boolean,
+        currentAccount: () -> com.novadial.phone.helpers.AccountUtils.ContactAccount?
+    ): View {
+        val parent = form.editNotes.parent as ViewGroup
+        val padding = (resources.displayMetrics.density * MORE_FIELDS_PADDING_DP).toInt()
+        chosenLabels = null
+        val known = if (isExisting) labelIds else emptySet()
+        val summary = TextView(this).apply {
+            setTextColor(colors.text)
+            textSize = EDITOR_FIELD_SP
+            setPadding(0, padding / 2, 0, padding)
+        }
+        fun refresh(names: List<String>) {
+            summary.text = names.ifEmpty { listOf(getString(R.string.no_label)) }.joinToString(", ")
+        }
+        ensureBackgroundThread {
+            val account = currentAccount()
+            val names = EditorLabels.forAccount(this, account?.name, account?.type)
+                .filter { it.id in known }.map { it.title }
+            runOnUiThread { refresh(names) }
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(org.fossify.commons.views.MyTextView(this@ContactDetailsActivity).apply {
+                text = getString(R.string.labels)
+                setTextColor(colors.header)
+                textSize = MORE_FIELDS_SP
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, padding * 2, 0, 0)
+            })
+            addView(summary)
+            setOnClickListener {
+                ensureBackgroundThread {
+                    val account = currentAccount()
+                    val offered = EditorLabels.forAccount(this@ContactDetailsActivity, account?.name, account?.type)
+                    runOnUiThread {
+                        if (offered.isEmpty()) {
+                            toast(R.string.no_labels_found)
+                            return@runOnUiThread
+                        }
+                        val current = chosenLabels?.first ?: known
+                        val checked = offered.map { it.id in current }.toBooleanArray()
+                        val titles = offered.map { it.title }.toTypedArray()
+                        getAlertDialogBuilder()
+                            .setTitle(R.string.labels)
+                            .setMultiChoiceItems(titles, checked) { _, which, isChecked ->
+                                checked[which] = isChecked
+                            }
+                            .setPositiveButton(R.string.ok) { _, _ ->
+                                val chosen = offered.filterIndexed { index, _ -> checked[index] }
+                                chosenLabels = chosen.map { it.id }.toSet() to offered.map { it.id }.toSet()
+                                refresh(chosen.map { it.title })
+                            }
+                            .setNegativeButton(R.string.cancel, null)
+                            .show()
+                    }
+                }
+            }
+        }
+        parent.addView(row, parent.indexOfChild(form.editNotes) + 1)
+        return row
     }
 
     private fun startPickCallerBgIntent() {
@@ -3007,6 +3098,9 @@ class ContactDetailsActivity : SimpleActivity() {
     companion object {
         private const val MORE_FIELDS_PADDING_DP = 12
         private const val MORE_FIELDS_SP = 14f
+        private const val EDITOR_FIELD_SP = 15f
+        private val EDITOR_LISTS =
+            listOf(EditorList.WEBSITES, EditorList.ADDRESSES, EditorList.DATES, EditorList.RELATIONS)
         // Load and save must agree on which raw contact is "first" (the one edits are written to).
         private const val RAW_CONTACTS_ORDER = "${ContactsContract.RawContacts._ID} ASC"
         const val EXTRA_CONTACT_ID = "contact_id"

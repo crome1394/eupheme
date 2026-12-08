@@ -16,6 +16,10 @@ import com.novadial.phone.R
  */
 object EditorFields {
     const val MIDDLE_NAME = "middle_name"
+    const val NAME_DETAILS = "name_details"
+    const val DATES = "dates"
+    const val RELATIONS = "relations"
+    const val LABELS = "labels"
     const val NICKNAME = "nickname"
     const val COMPANY = "company"
     const val JOB_TITLE = "job_title"
@@ -29,6 +33,7 @@ object EditorFields {
     /** Keys and their names, in the editor's order. */
     val ALL = listOf(
         MIDDLE_NAME to R.string.middle_name,
+        NAME_DETAILS to R.string.name_details,
         NICKNAME to R.string.field_nickname,
         COMPANY to R.string.company,
         JOB_TITLE to R.string.job_title,
@@ -36,9 +41,15 @@ object EditorFields {
         EMAIL to R.string.email,
         WEBSITE to R.string.website,
         ADDRESS to R.string.field_postal_address,
+        DATES to R.string.dates,
+        RELATIONS to R.string.relationships,
+        LABELS to R.string.labels,
         NOTES to R.string.notes,
         CALL_WALLPAPER to R.string.call_wallpaper
     )
+
+    /** Fields hidden until turned on (rarely used), unless the user has chosen otherwise. */
+    val DEFAULT_HIDDEN = setOf(NAME_DETAILS, RELATIONS)
 
     fun isShown(key: String, hidden: Set<String>, hasValue: Boolean) = hasValue || key !in hidden
 

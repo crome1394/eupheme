@@ -140,9 +140,18 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(CONTACT_LIST_DETAIL, CONTACT_LIST_DETAIL_NONE)
         set(detail) = prefs.edit().putInt(CONTACT_LIST_DETAIL, detail).apply()
     // Contact editor: optional fields turned off (EditorFields keys).
+    // Fields added later are hidden by default (EditorFields.DEFAULT_HIDDEN) until the user picks them.
     var hiddenEditorFields: Set<String>
-        get() = prefs.getStringSet(HIDDEN_EDITOR_FIELDS, emptySet()) ?: emptySet()
-        set(fields) = prefs.edit().putStringSet(HIDDEN_EDITOR_FIELDS, fields).apply()
+        get() {
+            val known = prefs.getStringSet(EDITOR_FIELDS_KNOWN, emptySet()).orEmpty()
+            val stored = prefs.getStringSet(HIDDEN_EDITOR_FIELDS, emptySet()).orEmpty()
+            return stored + (EditorFields.DEFAULT_HIDDEN - known)
+        }
+        set(fields) = prefs.edit()
+            .putStringSet(HIDDEN_EDITOR_FIELDS, fields)
+            .putStringSet(EDITOR_FIELDS_KNOWN, EditorFields.ALL.map { it.first }.toSet())
+            .apply()
+
     // Spam warnings from FTC reports: on or off, the api.data.gov key, and the last update.
     var spamWarnings: Boolean
         get() = prefs.getBoolean(SPAM_WARNINGS, false)
