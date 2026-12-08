@@ -8,16 +8,17 @@
         android:icon="@drawable/ic_sort_vector"
         android:showAsAction="always"
         android:title="@string/sort_by"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
     <item
         android:id="@+id/filter"
         android:icon="@drawable/ic_filter_vector"
         android:title="@string/filter"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
     <item
         android:id="@+id/labels"
+        android:icon="@drawable/ic_label_vector"
         android:title="@string/labels"
-        app:showAsAction="never" />
+        app:showAsAction="always" />
     <item
         android:id="@+id/sync_contacts"
         android:title="@string/sync_contacts"
