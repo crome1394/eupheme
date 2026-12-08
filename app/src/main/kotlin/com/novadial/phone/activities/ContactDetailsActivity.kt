@@ -1,5 +1,7 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.PostalParts
+import com.novadial.phone.helpers.PostalAddress
 import com.novadial.phone.databinding.ItemContactDetailBinding
 import com.novadial.phone.databinding.ItemContactSectionBinding
 import com.novadial.phone.helpers.CallStats
@@ -8,7 +10,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import java.time.LocalDate
-import com.novadial.phone.helpers.PostalParts
 import android.widget.TextView
 import android.graphics.Typeface
 import android.content.pm.PackageManager
@@ -931,7 +932,10 @@ class ContactDetailsActivity : SimpleActivity() {
         val dates = ArrayList<Pair<String, String>>()
         val companies = ArrayList<String>()
         val websites = ArrayList<String>()
-        val projection = arrayOf(Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data.DATA4)
+        // DATA4 and DATA7 to DATA10 are an address's street, city, region, postcode and country.
+        val projection = arrayOf(
+            Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data.DATA4, Data.DATA7, Data.DATA8, Data.DATA9, Data.DATA10
+        )
         val selection = "${Data.CONTACT_ID} = ? AND ${Data.MIMETYPE} IN (${kinds.joinToString { "?" }})"
         val today = LocalDate.now()
         try {
@@ -944,8 +948,8 @@ class ContactDetailsActivity : SimpleActivity() {
                     val type = if (cursor.isNull(2)) 0 else cursor.getInt(2)
                     val label = cursor.getString(3).orEmpty()
                     when (cursor.getString(0)) {
-                        StructuredPostal.CONTENT_ITEM_TYPE -> if (value.isNotEmpty()) {
-                            addresses.add(value to StructuredPostal.getTypeLabel(resources, type, label).toString())
+                        StructuredPostal.CONTENT_ITEM_TYPE -> postalText(cursor, value).takeIf { it.isNotEmpty() }?.let { address ->
+                            addresses.add(address to StructuredPostal.getTypeLabel(resources, type, label).toString())
                         }
                         Note.CONTENT_ITEM_TYPE -> if (value.isNotEmpty()) notes.add(value)
                         Nickname.CONTENT_ITEM_TYPE -> if (value.isNotEmpty()) nicknames.add(value)
@@ -1116,11 +1120,21 @@ class ContactDetailsActivity : SimpleActivity() {
      * Every field the contact has, from all its accounts, including ones the contact screen and
      * the editor do not show, such as messaging accounts, relationships and app entries.
      */
+    /** An address row written from its parts in its country's style, or as stored when it has none. */
+    private fun postalText(cursor: android.database.Cursor, formatted: String): String {
+        fun col(column: String) = cursor.getColumnIndex(column).takeIf { it >= 0 }?.let { cursor.getString(it) }?.trim().orEmpty()
+        val parts = PostalParts(
+            col(StructuredPostal.STREET), col(StructuredPostal.CITY), col(StructuredPostal.REGION),
+            col(StructuredPostal.POSTCODE), col(StructuredPostal.COUNTRY)
+        )
+        return PostalAddress.format(parts, formatted)
+    }
+
     private fun loadAllDetails(): List<DetailLine> {
         val lines = ArrayList<DetailLine>()
         val projection = arrayOf(
             Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data.DATA4, Data.DATA5, Data.DATA6,
-            Data.DATA7, Data.DATA8, Data.DATA9, Data._ID
+            Data.DATA7, Data.DATA8, Data.DATA9, Data._ID, Data.DATA10
         )
         val today = LocalDate.now()
         try {
@@ -1130,7 +1144,10 @@ class ContactDetailsActivity : SimpleActivity() {
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     val mime = cursor.getString(0) ?: continue
-                    val d = (1..9).map { cursor.getString(it)?.trim().orEmpty() }
+                    var d = (1..9).map { cursor.getString(it)?.trim().orEmpty() }
+                    if (mime == StructuredPostal.CONTENT_ITEM_TYPE) {
+                        d = listOf(postalText(cursor, d[0])) + d.drop(1)
+                    }
                     val type = d[1].toIntOrNull() ?: 0
                     detailLine(mime, d, type, today, cursor.getLong(10))?.let(lines::add)
                 }
