@@ -1,5 +1,28 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.databinding.ItemContactDetailBinding
+import com.novadial.phone.databinding.ItemContactSectionBinding
+import com.novadial.phone.helpers.ContactSections
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import java.util.Locale
+import java.time.format.DateTimeFormatter
+import java.time.LocalDate
+import android.widget.TextView
+import android.text.format.DateUtils
+import android.graphics.Typeface
+import android.content.pm.PackageManager
+import android.content.ComponentName
+import android.provider.ContactsContract.CommonDataKinds.Identity
+import android.provider.ContactsContract.CommonDataKinds.GroupMembership
+import android.provider.ContactsContract.CommonDataKinds.Photo
+import android.provider.ContactsContract.CommonDataKinds.SipAddress
+import android.provider.ContactsContract.CommonDataKinds.Relation
+import android.provider.ContactsContract.CommonDataKinds.Im
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsContract.CommonDataKinds.Website
+import android.provider.ContactsContract.CommonDataKinds.Organization
+import android.provider.ContactsContract.CommonDataKinds.Event
 import org.fossify.commons.extensions.copyToClipboard
 import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.formatSecondsToShortTimeString
@@ -29,7 +52,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ViewCompat
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
 import androidx.activity.addCallback
-import android.widget.TextView
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.app.Activity
@@ -346,6 +368,7 @@ class ContactDetailsActivity : SimpleActivity() {
         binding.contactDetailsToolbar.inflateMenu(R.menu.menu_contact_details)
         updateFavoriteIcon()
         binding.contactDetailsToolbar.menu.findItem(R.id.action_edit)?.icon?.applyColorFilter(getProperTextColor())
+        binding.contactDetailsToolbar.menu.findItem(R.id.action_all_details)?.icon?.applyColorFilter(getProperTextColor())
 
         binding.contactDetailsToolbar.setOnMenuItemClickListener { menuItem ->
             onOptionsItemSelected(menuItem)
@@ -361,6 +384,10 @@ class ContactDetailsActivity : SimpleActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.action_all_details -> {
+                showAllDetails()
+                return true
+            }
             R.id.action_favorite -> {
                 toggleFavorite()
                 return true
@@ -630,6 +657,7 @@ class ContactDetailsActivity : SimpleActivity() {
 
                 // 5. Emails, nickname, address and notes
                 loadDetailRows()
+                loadSectionData()
 
                 runOnUiThread {
                     // An older load finishing after a newer one started must not unlock the editor.
@@ -702,6 +730,7 @@ class ContactDetailsActivity : SimpleActivity() {
         }
 
         bindEmails()
+        bindSections()
         bindRecentCalls()
         updateRingtoneSubtitle()
         updateCallScreenBgSubtitle()
@@ -743,8 +772,9 @@ class ContactDetailsActivity : SimpleActivity() {
 
     private fun bindEmails() {
         binding.emailsContainer.removeAllViews()
-        binding.emailsCard.beVisibleIf(emailRows.isNotEmpty())
-        if (emailRows.isEmpty()) return
+        val show = emailRows.isNotEmpty() && config.isContactSectionShown(ContactSections.Section.EMAILS)
+        binding.emailsCard.beVisibleIf(show)
+        if (!show) return
         val cardBgColor = if (config.novaAmoledBlack) Color.parseColor("#151515") else resources.getColor(R.color.nova_card, theme)
         val cardTextColor = cardBgColor.getContrastColor()
         val accentColor = getNovaAccentColor().adjustForContrast(cardBgColor)
@@ -769,24 +799,35 @@ class ContactDetailsActivity : SimpleActivity() {
     /** The contact's last few calls of any kind, missed included, with a link to the full history. */
     private fun bindRecentCalls() {
         val number = phoneNumbersList.firstOrNull()?.number
-        if (number.isNullOrBlank()) {
+        if (number.isNullOrBlank() || !config.isContactSectionShown(ContactSections.Section.RECENT_CALLS)) {
             binding.recentCallsCard.beGone()
             return
         }
         val generation = loadGeneration
         RecentsHelper(this).getCallHistoryForNumber(number) { calls ->
             runOnUiThread {
-                if (generation == loadGeneration && !isDestroyed) showRecentCalls(calls.take(RECENT_CALLS_SHOWN))
+                if (generation == loadGeneration && !isDestroyed) showRecentCalls(calls)
             }
         }
     }
 
-    private fun showRecentCalls(calls: List<RecentCall>) {
+    private fun showRecentCalls(allCalls: List<RecentCall>) {
         binding.recentCallsContainer.removeAllViews()
-        binding.recentCallsCard.beVisibleIf(calls.isNotEmpty())
-        if (calls.isEmpty()) return
+        binding.recentCallsCard.beVisibleIf(allCalls.isNotEmpty())
+        if (allCalls.isEmpty()) return
+        val calls = allCalls.take(RECENT_CALLS_SHOWN)
         val cardBgColor = if (config.novaAmoledBlack) Color.parseColor("#151515") else resources.getColor(R.color.nova_card, theme)
         val textColor = cardBgColor.getContrastColor()
+        // "42 calls · 3h 10m total · last call 2 days ago"
+        val talkedSeconds = allCalls.sumOf { it.duration.coerceAtLeast(0) }
+        binding.recentCallsSummary.text = getString(
+            R.string.call_summary,
+            resources.getQuantityString(R.plurals.call_count, allCalls.size, allCalls.size),
+            formatSecondsToShortTimeString(talkedSeconds),
+            DateUtils.getRelativeTimeSpanString(allCalls.first().startTS, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+        )
+        binding.recentCallsSummary.setTextColor(textColor.adjustAlpha(0.7f))
+        binding.recentCallsSummary.beVisible()
         val missedColor = resources.getColor(R.color.color_missed_call, theme)
         val incomingColor = resources.getColor(R.color.color_incoming_call, theme)
         val outgoingColor = resources.getColor(R.color.color_outgoing_call, theme)
@@ -824,6 +865,320 @@ class ContactDetailsActivity : SimpleActivity() {
                 putExtra(ContactCallHistoryActivity.EXTRA_IS_UNKNOWN_NUMBER, newest.isUnknownNumber)
                 startActivity(this)
             }
+        }
+    }
+
+    /** The optional sections' data, read with the rest of the contact. */
+    private class SectionData(
+        val addresses: List<Pair<String, String>> = emptyList(), // value to label
+        val notes: List<String> = emptyList(),
+        val nicknames: List<String> = emptyList(),
+        val dates: List<Pair<String, String>> = emptyList(),
+        val companies: List<String> = emptyList(),
+        val websites: List<String> = emptyList()
+    )
+
+    private var sectionData = SectionData()
+
+    private fun loadSectionData() {
+        val kinds = listOf(
+            StructuredPostal.CONTENT_ITEM_TYPE, Note.CONTENT_ITEM_TYPE, Nickname.CONTENT_ITEM_TYPE,
+            Event.CONTENT_ITEM_TYPE, Organization.CONTENT_ITEM_TYPE, Website.CONTENT_ITEM_TYPE
+        )
+        val addresses = ArrayList<Pair<String, String>>()
+        val notes = ArrayList<String>()
+        val nicknames = ArrayList<String>()
+        val dates = ArrayList<Pair<String, String>>()
+        val companies = ArrayList<String>()
+        val websites = ArrayList<String>()
+        val projection = arrayOf(Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data.DATA4)
+        val selection = "${Data.CONTACT_ID} = ? AND ${Data.MIMETYPE} IN (${kinds.joinToString { "?" }})"
+        val today = LocalDate.now()
+        try {
+            contentResolver.query(
+                Data.CONTENT_URI, projection, selection, arrayOf(contactId.toString()) + kinds,
+                "${Data.IS_PRIMARY} DESC, ${Data._ID}"
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val value = cursor.getString(1)?.trim().orEmpty()
+                    val type = if (cursor.isNull(2)) 0 else cursor.getInt(2)
+                    val label = cursor.getString(3).orEmpty()
+                    when (cursor.getString(0)) {
+                        StructuredPostal.CONTENT_ITEM_TYPE -> if (value.isNotEmpty()) {
+                            addresses.add(value to StructuredPostal.getTypeLabel(resources, type, label).toString())
+                        }
+                        Note.CONTENT_ITEM_TYPE -> if (value.isNotEmpty()) notes.add(value)
+                        Nickname.CONTENT_ITEM_TYPE -> if (value.isNotEmpty()) nicknames.add(value)
+                        Event.CONTENT_ITEM_TYPE -> eventLine(value, type, label, today)?.let(dates::add)
+                        Organization.CONTENT_ITEM_TYPE ->
+                            ContactSections.companyLine(value, cursor.getString(4)).takeIf { it.isNotEmpty() }?.let(companies::add)
+                        Website.CONTENT_ITEM_TYPE -> if (value.isNotEmpty()) websites.add(value)
+                    }
+                }
+            }
+        } catch (ignored: SecurityException) {
+            // Shown without the optional sections.
+        }
+        sectionData = SectionData(
+            addresses.distinct(), notes.distinct(), nicknames.distinct(), dates.distinct(), companies.distinct(), websites.distinct()
+        )
+    }
+
+    /** "14 March 1985" with "Birthday · turns 41", or null for a date that cannot be read. */
+    private fun eventLine(raw: String, type: Int, label: String, today: LocalDate): Pair<String, String>? {
+        val date = ContactSections.parseEventDate(raw) ?: return null
+        val skeleton = if (date.year != null) "yMMMMd" else "MMMMd"
+        val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton)
+        val shown = DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
+            .format(LocalDate.of(date.year ?: LEAP_YEAR, date.month, date.day))
+        val name = if (type == Event.TYPE_CUSTOM && label.isNotBlank()) label else getString(Event.getTypeResource(type))
+        val age = if (type == Event.TYPE_BIRTHDAY) ContactSections.ageOnNextBirthday(date, today) else null
+        return shown to (if (age != null) "$name · ${getString(R.string.turns_age, age)}" else name)
+    }
+
+    private fun bindSections() {
+        binding.extraSectionsContainer.removeAllViews()
+        val data = sectionData
+        fun shown(section: ContactSections.Section) = config.isContactSectionShown(section)
+        if (shown(ContactSections.Section.ADDRESS) && data.addresses.isNotEmpty()) {
+            addSection(R.string.contact_section_address) { rows ->
+                data.addresses.forEach { (address, label) ->
+                    addDetailRow(rows, address, label, R.drawable.ic_place_vector, R.string.show_on_map) { showOnMap(address) }
+                }
+            }
+        }
+        if (shown(ContactSections.Section.DATES) && data.dates.isNotEmpty()) {
+            addSection(R.string.contact_section_dates) { rows -> data.dates.forEach { (date, label) -> addDetailRow(rows, date, label) } }
+        }
+        if (shown(ContactSections.Section.NOTES) && data.notes.isNotEmpty()) {
+            addSection(org.fossify.commons.R.string.notes) { rows -> data.notes.forEach { addDetailRow(rows, it, null) } }
+        }
+        if (shown(ContactSections.Section.NICKNAME) && data.nicknames.isNotEmpty()) {
+            addSection(R.string.contact_section_nickname) { rows -> data.nicknames.forEach { addDetailRow(rows, it, null) } }
+        }
+        if (shown(ContactSections.Section.COMPANY) && data.companies.isNotEmpty()) {
+            addSection(R.string.contact_section_company) { rows -> data.companies.forEach { addDetailRow(rows, it, null) } }
+        }
+        if (shown(ContactSections.Section.WEBSITES) && data.websites.isNotEmpty()) {
+            addSection(R.string.contact_section_websites) { rows ->
+                data.websites.forEach { site ->
+                    addDetailRow(rows, site, null, org.fossify.commons.R.drawable.ic_link_vector, R.string.open_website) { openWebsite(site) }
+                }
+            }
+        }
+    }
+
+    private fun sectionCardColor() =
+        if (config.novaAmoledBlack) Color.parseColor("#151515") else resources.getColor(R.color.nova_card, theme)
+
+    private fun addSection(titleId: Int, fill: (LinearLayout) -> Unit) {
+        val section = ItemContactSectionBinding.inflate(layoutInflater, binding.extraSectionsContainer, false)
+        section.root.backgroundTintList = ColorStateList.valueOf(sectionCardColor())
+        section.sectionTitle.setText(titleId)
+        section.sectionTitle.setTextColor(getNovaAccentColor().adjustForContrast(sectionCardColor()))
+        fill(section.sectionContainer)
+        binding.extraSectionsContainer.addView(section.root)
+    }
+
+    /** A value with its label; long-press or the copy icon copies it, the action icon (if any) acts on it. */
+    private fun addDetailRow(
+        parent: LinearLayout,
+        value: String,
+        label: String?,
+        actionIconId: Int? = null,
+        actionDescriptionId: Int? = null,
+        backgroundColor: Int = sectionCardColor(),
+        action: (() -> Unit)? = null
+    ) {
+        val textColor = backgroundColor.getContrastColor()
+        val row = ItemContactDetailBinding.inflate(layoutInflater, parent, false)
+        row.detailText.text = value
+        row.detailText.setTextColor(textColor)
+        row.detailLabel.text = label.orEmpty()
+        row.detailLabel.beVisibleIf(!label.isNullOrBlank())
+        row.detailLabel.setTextColor(textColor.adjustAlpha(0.7f))
+        row.detailCopyIcon.applyColorFilter(textColor.adjustAlpha(0.7f))
+        row.detailCopyIcon.setOnClickListener { copyToClipboard(value) }
+        row.root.setOnLongClickListener {
+            copyToClipboard(value)
+            true
+        }
+        if (actionIconId != null && action != null) {
+            row.detailActionIcon.setImageResource(actionIconId)
+            row.detailActionIcon.applyColorFilter(getNovaAccentColor().adjustForContrast(backgroundColor))
+            actionDescriptionId?.let { row.detailActionIcon.contentDescription = getString(it) }
+            row.detailActionIcon.setOnClickListener { action() }
+            row.detailActionIcon.beVisible()
+        }
+        parent.addView(row.root)
+    }
+
+    /** Opens the address in the default map app (Android asks which one if there are several). */
+    private fun showOnMap(address: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(address))))
+        } catch (e: ActivityNotFoundException) {
+            toast(R.string.no_app_found)
+        }
+    }
+
+    private fun openWebsite(site: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ContactSections.websiteUrl(site))))
+        } catch (e: ActivityNotFoundException) {
+            toast(R.string.no_app_found)
+        }
+    }
+
+    /** One line of the All details panel: its group, value and label. */
+    private class DetailLine(val group: Int, val groupName: String, val value: String, val label: String)
+
+    /**
+     * Every field the contact has, from all its accounts, including ones the contact screen and
+     * the editor do not show, such as messaging accounts, relationships and app entries.
+     */
+    private fun loadAllDetails(): List<DetailLine> {
+        val lines = ArrayList<DetailLine>()
+        val projection = arrayOf(
+            Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data.DATA4, Data.DATA5, Data.DATA6,
+            Data.DATA7, Data.DATA8, Data.DATA9
+        )
+        val today = LocalDate.now()
+        try {
+            contentResolver.query(
+                Data.CONTENT_URI, projection, "${Data.CONTACT_ID} = ?", arrayOf(contactId.toString()),
+                "${Data.IS_PRIMARY} DESC, ${Data._ID}"
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val mime = cursor.getString(0) ?: continue
+                    val d = (1..9).map { cursor.getString(it)?.trim().orEmpty() }
+                    val type = d[1].toIntOrNull() ?: 0
+                    detailLine(mime, d, type, today)?.let(lines::add)
+                }
+            }
+        } catch (ignored: SecurityException) {
+            return emptyList()
+        }
+        return lines.distinctBy { Triple(it.groupName, it.value.lowercase(), it.label) }.sortedBy { it.group }
+    }
+
+    @Suppress("CyclomaticComplexMethod")
+    private fun detailLine(mime: String, d: List<String>, type: Int, today: LocalDate): DetailLine? {
+        fun line(group: Int, nameId: Int, value: String, label: CharSequence = "") =
+            if (value.isBlank()) null else DetailLine(group, getString(nameId), value, label.toString())
+        return when (mime) {
+            StructuredName.CONTENT_ITEM_TYPE -> {
+                val phonetic = listOf(d[6], d[7], d[8]).filter { it.isNotEmpty() }.joinToString(" ")
+                line(0, R.string.detail_name, d[0], if (phonetic.isNotEmpty()) "${getString(R.string.detail_phonetic_name)}: $phonetic" else "")
+            }
+            Phone.CONTENT_ITEM_TYPE -> line(1, R.string.phone_number, d[0], Phone.getTypeLabel(resources, type, d[2]))
+            Email.CONTENT_ITEM_TYPE -> line(2, R.string.email, d[0], getEmailTypeName(type, d[2]))
+            StructuredPostal.CONTENT_ITEM_TYPE ->
+                line(3, R.string.contact_section_address, d[0], StructuredPostal.getTypeLabel(resources, type, d[2]))
+            Event.CONTENT_ITEM_TYPE -> eventLine(d[0], type, d[2], today)?.let { (date, label) ->
+                DetailLine(4, getString(R.string.contact_section_dates), date, label)
+            }
+            Organization.CONTENT_ITEM_TYPE -> {
+                val department = d[4].takeIf { it.isNotEmpty() }.orEmpty()
+                line(5, R.string.contact_section_company, ContactSections.companyLine(d[0], d[3]), department)
+            }
+            Im.CONTENT_ITEM_TYPE -> {
+                val protocol = d[4].toIntOrNull() ?: Im.PROTOCOL_CUSTOM
+                line(6, R.string.detail_messaging, d[0], Im.getProtocolLabel(resources, protocol, d[5]))
+            }
+            Relation.CONTENT_ITEM_TYPE -> line(7, R.string.detail_relationships, d[0], Relation.getTypeLabel(resources, type, d[2]))
+            Website.CONTENT_ITEM_TYPE -> line(8, R.string.contact_section_websites, d[0])
+            Nickname.CONTENT_ITEM_TYPE -> line(9, R.string.contact_section_nickname, d[0])
+            Note.CONTENT_ITEM_TYPE -> line(10, org.fossify.commons.R.string.notes, d[0])
+            SipAddress.CONTENT_ITEM_TYPE -> line(11, R.string.detail_internet_call, d[0], SipAddress.getTypeLabel(resources, type, d[2]))
+            Photo.CONTENT_ITEM_TYPE, GroupMembership.CONTENT_ITEM_TYPE, Identity.CONTENT_ITEM_TYPE -> null
+            // Entries apps such as Telegram or WhatsApp add: their summary text, under the app's name.
+            else -> {
+                val value = listOf(d[2], d[1], d[0]).firstOrNull { it.isNotEmpty() && it.toLongOrNull() == null } ?: return null
+                DetailLine(12, getString(R.string.detail_apps), value, appNameForMimeType(mime))
+            }
+        }
+    }
+
+    /** "vnd.android.cursor.item/vnd.org.telegram.messenger.android.call" belongs to "Telegram". */
+    private fun appNameForMimeType(mime: String): String {
+        val parts = mime.substringAfter('/').removePrefix("vnd.").split('.')
+        for (length in parts.size downTo 2) {
+            val packageName = parts.take(length).joinToString(".")
+            try {
+                return packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+            } catch (ignored: PackageManager.NameNotFoundException) {
+                // Try a shorter package name.
+            }
+        }
+        return parts.getOrNull(1)?.replaceFirstChar { it.uppercase() } ?: mime
+    }
+
+    /** The All details panel: every field the contact has, grouped, each one copyable. */
+    private fun showAllDetails() {
+        ensureBackgroundThread {
+            val lines = loadAllDetails()
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val backgroundColor = getProperBackgroundColor()
+                val textColor = backgroundColor.getContrastColor()
+                val accentColor = getNovaAccentColor().adjustForContrast(backgroundColor)
+                val density = resources.displayMetrics.density
+                val padding = (SHEET_PADDING_DP * density).toInt()
+                val column = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(padding, padding, padding, padding)
+                }
+                column.addView(TextView(this).apply {
+                    text = contactName.ifEmpty { getString(R.string.all_details) }
+                    textSize = SHEET_TITLE_SP
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(textColor)
+                })
+                var lastGroup: String? = null
+                for (line in lines) {
+                    if (line.groupName != lastGroup) {
+                        column.addView(TextView(this).apply {
+                            text = line.groupName
+                            textSize = SHEET_GROUP_SP
+                            setTypeface(typeface, Typeface.BOLD)
+                            setTextColor(accentColor)
+                            setPadding(0, padding, 0, 0)
+                        })
+                        lastGroup = line.groupName
+                    }
+                    addDetailRow(column, line.value, line.label, backgroundColor = backgroundColor)
+                }
+                column.addView(TextView(this).apply {
+                    text = getString(R.string.open_in_contacts)
+                    textSize = SHEET_GROUP_SP
+                    setTextColor(accentColor)
+                    setPadding(0, padding, 0, padding / 2)
+                    setOnClickListener { openInContactsApp() }
+                })
+                val sheet = BottomSheetDialog(this)
+                sheet.setContentView(androidx.core.widget.NestedScrollView(this).apply {
+                    setBackgroundColor(backgroundColor)
+                    addView(column)
+                })
+                sheet.show()
+            }
+        }
+    }
+
+    /** Opens this contact in the phone's contacts app, never in this app. */
+    private fun openInContactsApp() {
+        val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId))
+        val others = packageManager.queryIntentActivities(intent, 0).filter { it.activityInfo.packageName != packageName }
+        when {
+            others.isEmpty() -> toast(R.string.no_app_found)
+            others.size == 1 -> startActivity(intent.setClassName(others[0].activityInfo.packageName, others[0].activityInfo.name))
+            else -> startActivity(Intent.createChooser(intent, getString(R.string.open_in_contacts)).apply {
+                val mine = packageManager.queryIntentActivities(intent, 0)
+                    .filter { it.activityInfo.packageName == packageName }
+                    .map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
+                putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, mine.toTypedArray())
+            })
         }
     }
 
@@ -2300,6 +2655,10 @@ class ContactDetailsActivity : SimpleActivity() {
         private const val RAW_CONTACTS_ORDER = "${ContactsContract.RawContacts._ID} ASC"
         const val EXTRA_CONTACT_ID = "contact_id"
         private const val RECENT_CALLS_SHOWN = 5
+        private const val LEAP_YEAR = 2000 // shows 29 February dates saved without a year
+        private const val SHEET_PADDING_DP = 20
+        private const val SHEET_TITLE_SP = 20f
+        private const val SHEET_GROUP_SP = 14f
         const val EXTRA_RAW_ID = "raw_id"
         const val EXTRA_LOOKUP_KEY = "lookup_key"
         const val EXTRA_PHONE_NUMBER = "extra_phone_number"

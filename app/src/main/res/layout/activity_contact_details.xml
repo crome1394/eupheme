@@ -260,6 +260,14 @@
                         android:textSize="14sp" />
                 </LinearLayout>
 
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/recent_calls_summary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:id="@+id/recent_calls_container"
                     android:layout_width="match_parent"
@@ -267,6 +275,13 @@
                     android:layout_marginTop="4dp"
                     android:orientation="vertical" />
             </LinearLayout>
+
+            <!-- Address, dates, notes and the other optional sections, filled in from code. -->
+            <LinearLayout
+                android:id="@+id/extra_sections_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
 
             <!-- Section 4: Social Apps Card -->
             <LinearLayout
