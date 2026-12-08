@@ -5,11 +5,11 @@ import android.os.Build
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.openFullScreenIntentSettings
 import org.fossify.commons.extensions.canUseFullScreenIntent
-import com.novadial.phone.helpers.VideoCallApps
 import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import android.view.View
 import com.novadial.phone.helpers.ContactSections
+import com.novadial.phone.helpers.ContactApps
 import android.widget.Toast
 import android.graphics.Color
 import androidx.core.content.ContextCompat
@@ -501,13 +501,20 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupVideoCallApp() {
-        binding.settingsVideoCallApp.text = VideoCallApps.label(this, config.videoCallApp)
+        binding.settingsVideoCallApp.text = ContactApps.label(this, config.videoCallApp)
         binding.settingsVideoCallAppHolder.setOnClickListener {
-            val choices = listOf(VideoCallApps.PHONE, VideoCallApps.ASK) + VideoCallApps.installed(this).map { it.id }
-            val items = ArrayList(choices.mapIndexed { index, choice -> RadioItem(index, VideoCallApps.label(this, choice)) })
-            RadioGroupDialog(this@SettingsActivity, items, choices.indexOf(config.videoCallApp)) {
-                config.videoCallApp = choices[it as Int]
-                binding.settingsVideoCallApp.text = VideoCallApps.label(this, config.videoCallApp)
+            ensureBackgroundThread {
+                val apps = ContactApps.installedVideoApps(this)
+                val carrier = ContactApps.carrierVideoSupported(this)
+                runOnUiThread {
+                    // Carrier video is offered only when a SIM supports it.
+                    val choices = listOf(ContactApps.ASK) + (if (carrier) listOf(ContactApps.PHONE) else emptyList()) + apps.map { it.first }
+                    val items = ArrayList(choices.mapIndexed { index, choice -> RadioItem(index, ContactApps.label(this, choice)) })
+                    RadioGroupDialog(this@SettingsActivity, items, choices.indexOf(config.videoCallApp)) {
+                        config.videoCallApp = choices[it as Int]
+                        binding.settingsVideoCallApp.text = ContactApps.label(this, config.videoCallApp)
+                    }
+                }
             }
         }
     }

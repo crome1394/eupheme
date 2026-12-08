@@ -312,7 +312,6 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="video_call_app">Video call button uses</string>
     <string name="video_call_carrier">Phone (carrier video)</string>
     <string name="video_call_ask">Ask each time</string>
-    <string name="video_call_unavailable">%s video calls aren\'t available for this contact</string>
     <string name="contact_sections">Contact screen sections</string>
     <string name="contact_section_address">Address</string>
     <string name="contact_section_dates">Dates</string>
@@ -336,4 +335,6 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
         <item quantity="one">%d contact</item>
         <item quantity="other">%d contacts</item>
     </plurals>
+    <string name="social_apps">Social apps</string>
+    <string name="social_app_video">%s video call</string>
 </resources>

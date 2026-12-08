@@ -46,11 +46,18 @@
         <package android:name="org.fossify.contacts" />
         <!-- Call recording: detect the Shizuku app -->
         <package android:name="moe.shizuku.privileged.api" />
-        <!-- Video call button: apps it can start video calls in (VideoCallApps) -->
+        <!-- Social apps card and video call button (ContactApps): apps opened with a phone number or email -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <package android:name="org.telegram.messenger" />
         <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="com.viber.voip" />
+        <package android:name="com.google.android.apps.tachyon" />
+        <!-- ...and any app that adds entries to contacts, such as "Video call +1 555..." -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.cursor.item/*" />
+        </intent>
 
         <!-- All details > Open in Contacts: find the phone's contacts app -->
         <intent>
