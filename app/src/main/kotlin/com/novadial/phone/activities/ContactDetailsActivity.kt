@@ -1400,6 +1400,9 @@ class ContactDetailsActivity : SimpleActivity() {
                     alertDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { dialogBinding.cancelEditButton.performClick() }
                     // Shrink above the keyboard, and never drop typed changes on a back swipe or stray tap.
                     alertDialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                    // A dialog sized to its content keeps its keyboard-time height after the keyboard
+                    // closes, cutting off the buttons; a full-height one is laid out again each time.
+                    alertDialog.window?.let { it.setLayout(it.attributes.width, WindowManager.LayoutParams.MATCH_PARENT) }
                     alertDialog.setCanceledOnTouchOutside(false)
                     var openedState = ""
                     dialogBinding.root.post { openedState = editDialogState(dialogBinding.root) }
