@@ -54,19 +54,27 @@ object StatusChecks {
 
     /** All checks, in the order shown. [spamSummary] is the Spam warnings row's text; [openSpam] its dialog. */
     fun all(activity: Activity, spamSummary: String, openSpam: () -> Unit): List<Check> = listOf(
-        defaultDialer(activity),
-        permissions(activity),
-        notifications(activity),
-        fullScreen(activity),
-        overlay(activity),
-        battery(activity),
-        network(activity),
-        dataSaver(activity),
-        contactSync(activity),
-        spam(activity, spamSummary, openSpam),
-        apps(activity),
-        carrierVideo(activity)
-    ).filterNotNull()
+        { defaultDialer(activity) },
+        { permissions(activity) },
+        { notifications(activity) },
+        { fullScreen(activity) },
+        { overlay(activity) },
+        { battery(activity) },
+        { network(activity) },
+        { dataSaver(activity) },
+        { contactSync(activity) },
+        { spam(activity, spamSummary, openSpam) },
+        { apps(activity) },
+        { carrierVideo(activity) }
+    ).mapNotNull { check ->
+        // A system that refuses a query (a permission, a missing service) must not break Settings.
+        try {
+            check()
+        } catch (e: RuntimeException) {
+            android.util.Log.w("StatusChecks", "A status check failed", e)
+            null
+        }
+    }
 
     private fun Activity.open(intent: Intent) = try {
         startActivity(intent)
@@ -208,9 +216,11 @@ object StatusChecks {
         } catch (e: SecurityException) {
             emptyList()
         }
-        val autoSync = ContentResolver.getMasterSyncAutomatically()
+        val autoSync = runCatching { ContentResolver.getMasterSyncAutomatically() }.getOrDefault(true)
         val waiting = waitingChanges(activity)
-        val syncing = books.any { ContentResolver.isSyncActive(it, ContactsContract.AUTHORITY) }
+        val syncing = runCatching {
+            books.any { ContentResolver.isSyncActive(it, ContactsContract.AUTHORITY) }
+        }.getOrDefault(false)
         val parts = listOfNotNull(
             activity.resources.getQuantityString(R.plurals.status_address_books, books.size, books.size),
             activity.getString(if (autoSync) R.string.status_auto_sync_on else R.string.status_auto_sync_off),
