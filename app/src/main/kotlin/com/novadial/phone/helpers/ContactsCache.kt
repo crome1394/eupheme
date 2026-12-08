@@ -1,5 +1,6 @@
 package com.novadial.phone.helpers
 
+import org.fossify.commons.extensions.getVisibleContactSources
 import android.content.Context
 import android.database.ContentObserver
 import android.os.Handler
@@ -73,6 +74,17 @@ object ContactsCache {
                 callback(deduplicated.toMutableList())
             }
         }
+    }
+
+    /**
+     * The contacts from the accounts ticked in the contact filter. The cache holds every contact
+     * (Recents and the in-call screen still need every name), so the Contacts and Favorites tabs
+     * filter here; loading with getAll = true skipped the filter, so unticking accounts did nothing.
+     */
+    fun visibleOnly(context: Context, contacts: List<Contact>): List<Contact> {
+        if (context.baseConfig.ignoredContactSources.isEmpty()) return contacts
+        val visible = context.getVisibleContactSources().toHashSet()
+        return contacts.filter { it.source in visible }
     }
 
     fun mergeAndDeduplicateContacts(rawList: List<Contact>): ArrayList<Contact> {
