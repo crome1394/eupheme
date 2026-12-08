@@ -1402,6 +1402,9 @@ class ContactDetailsActivity : SimpleActivity() {
                     alertDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { dialogBinding.cancelEditButton.performClick() }
                     // Shrink above the keyboard, and never drop typed changes on a back swipe or stray tap.
                     keepAboveKeyboard(alertDialog)
+                    // One colour for the whole dialog: the form paints its own background, and the
+                    // button bar showed the dialog's different one as a separate block.
+                    alertDialog.window?.decorView?.background?.mutate()?.setTint(dialogBgColor)
                     alertDialog.setCanceledOnTouchOutside(false)
                     var openedState = ""
                     dialogBinding.root.post { openedState = editDialogState(dialogBinding.root) }
