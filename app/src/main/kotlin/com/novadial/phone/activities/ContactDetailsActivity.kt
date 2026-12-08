@@ -1389,9 +1389,15 @@ class ContactDetailsActivity : SimpleActivity() {
                 editDialog?.dismiss()
             }
 
-            getAlertDialogBuilder().apply {
+            getAlertDialogBuilder()
+                .setPositiveButton(org.fossify.commons.R.string.save, null)
+                .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+                .apply {
                 setupDialogStuff(dialogBinding.root, this) { alertDialog ->
                     editDialog = alertDialog
+                    // Set here so a save that fails validation does not close the dialog.
+                    alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { dialogBinding.saveContactButton.performClick() }
+                    alertDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { dialogBinding.cancelEditButton.performClick() }
                     // Shrink above the keyboard, and never drop typed changes on a back swipe or stray tap.
                     alertDialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
                     alertDialog.setCanceledOnTouchOutside(false)
