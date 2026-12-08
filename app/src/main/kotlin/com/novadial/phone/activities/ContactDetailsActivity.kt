@@ -39,6 +39,7 @@ import org.fossify.commons.extensions.adjustForContrast
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
+import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.formatPhoneNumber
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getContrastColor
@@ -596,6 +597,10 @@ class ContactDetailsActivity : SimpleActivity() {
 
         // Bind phone numbers list
         binding.phoneNumbersContainer.removeAllViews()
+        // A contact without a number (shown when Settings allows it) can't be called or texted.
+        binding.callAction.beVisibleIf(phoneNumbersList.isNotEmpty())
+        binding.messageAction.beVisibleIf(phoneNumbersList.isNotEmpty())
+        binding.videoCallAction.beVisibleIf(phoneNumbersList.isNotEmpty())
         if (phoneNumbersList.isEmpty()) {
             binding.phoneNumbersCard.beGone()
         } else {

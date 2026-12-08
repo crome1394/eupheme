@@ -1,5 +1,6 @@
 package com.novadial.phone.helpers
 
+import com.novadial.phone.extensions.config
 import android.content.Context
 import android.database.ContentObserver
 import android.os.Handler
@@ -35,12 +36,26 @@ object ContactsCache {
         }
     }
 
-    fun getContacts(context: Context, forceRefresh: Boolean = false, callback: (MutableList<Contact>) -> Unit) {
+    /**
+     * The contacts with a phone number. [includeWithoutNumbers] adds those without one when the
+     * "Show contacts without phone numbers" setting is on; only the Contacts and Favorites tabs ask,
+     * so the dialpad, speed dial and call screens never offer a contact that can't be called.
+     */
+    fun getContacts(
+        context: Context,
+        forceRefresh: Boolean = false,
+        includeWithoutNumbers: Boolean = false,
+        callback: (MutableList<Contact>) -> Unit
+    ) {
+        val deliver: (List<Contact>) -> Unit = { contacts ->
+            callback(if (includeWithoutNumbers) contacts.toMutableList() else contacts.filter { it.phoneNumbers.isNotEmpty() }.toMutableList())
+        }
         if (!forceRefresh && cachedContacts != null) {
             Log.d(TAG, "[CONTACT_CACHE_HIT] Returning ${cachedContacts?.size} cached contacts")
-            callback(cachedContacts!!.toMutableList())
+            deliver(cachedContacts!!)
             return
         }
+        val withNumbersOnly = !context.config.showContactsWithoutNumbers
 
         Log.d(TAG, "[CONTACT_CACHE_MISS] Loading contacts from provider")
         ensureBackgroundThread {
@@ -48,8 +63,8 @@ object ContactsCache {
             // Checked before querying: a load without READ_CONTACTS comes back empty, and caching that
             // would hide every contact until the process restarts, even after permission is granted.
             val canReadContacts = context.hasPermission(PERMISSION_READ_CONTACTS)
-            val privateCursor = context.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true)
-            ContactsHelper(context).getContacts(getAll = true, showOnlyContactsWithNumbers = true) { deviceContacts ->
+            val privateCursor = context.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = withNumbersOnly)
+            ContactsHelper(context).getContacts(getAll = true, showOnlyContactsWithNumbers = withNumbersOnly) { deviceContacts ->
                 val allRaw = ArrayList(deviceContacts)
 
                 if (SMT_PRIVATE !in context.baseConfig.ignoredContactSources) {
@@ -66,7 +81,7 @@ object ContactsCache {
                 cacheLoadTimeMs = System.currentTimeMillis() - start
                 Log.d(TAG, "[CONTACT_CACHE_LOADED] Cached ${deduplicated.size} contacts in ${cacheLoadTimeMs}ms (raw count: ${allRaw.size})")
                 ensureObserverRegistered(context)
-                callback(deduplicated.toMutableList())
+                deliver(deduplicated)
             }
         }
     }

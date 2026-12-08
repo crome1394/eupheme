@@ -111,6 +111,11 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(GROUP_SUBSEQUENT_CALLS, true)
         set(groupSubsequentCalls) = prefs.edit().putBoolean(GROUP_SUBSEQUENT_CALLS, groupSubsequentCalls).apply()
 
+    // Contacts and Favorites tabs: also list contacts that have no phone number.
+    var showContactsWithoutNumbers: Boolean
+        get() = prefs.getBoolean(SHOW_CONTACTS_WITHOUT_NUMBERS, false)
+        set(show) = prefs.edit().putBoolean(SHOW_CONTACTS_WITHOUT_NUMBERS, show).apply()
+
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)
         set(showFrequentContactsShortcuts) = prefs.edit().putBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, showFrequentContactsShortcuts).apply()
