@@ -81,6 +81,7 @@ class MainActivity : SimpleActivity() {
         appStartTime = System.currentTimeMillis()
         Log.d("StartupPerf", "[APP_START] Activity onCreate started at $appStartTime")
         super.onCreate(savedInstanceState)
+        ensureBackgroundThread { config.moveSecretsToStore() }
         setContentView(binding.root)
         ensureValidAppIconColor()
         appLaunched(BuildConfig.APPLICATION_ID)

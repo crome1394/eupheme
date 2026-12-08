@@ -151,6 +151,11 @@ class Config(context: Context) : BaseConfig(context) {
     // The key is kept encrypted in SecretStore, not here; a copy saved here by an earlier version moves there.
     private val appContext = context.applicationContext
 
+    /** Moves a key saved in plain text by an earlier version into SecretStore. */
+    fun moveSecretsToStore() {
+        if (prefs.contains(FTC_API_KEY)) ftcApiKey
+    }
+
     var ftcApiKey: String
         get() {
             prefs.getString(FTC_API_KEY, null)?.let { plain ->
