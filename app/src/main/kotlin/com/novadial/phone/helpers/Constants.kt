@@ -66,3 +66,6 @@ const val MOBILE = "MOBILE"
 const val HANGOUTS = "Hangouts"
 const val QQ = "QQ"
 const val JABBER = "Jabber"
+
+// Which optional sections the contact screen shows (keys of ContactSections.Section)
+const val CONTACT_SECTIONS = "contact_sections"

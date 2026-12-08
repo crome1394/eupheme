@@ -248,4 +248,11 @@ class Config(context: Context) : BaseConfig(context) {
             prefs.edit().putString("contact_custom_bg_$contactId", uriString).apply()
         }
     }
+
+    /** Keys of the optional contact screen sections to show; see [ContactSections.Section]. */
+    var contactSections: Set<String>
+        get() = prefs.getStringSet(CONTACT_SECTIONS, null) ?: ContactSections.defaultKeys()
+        set(value) = prefs.edit().putStringSet(CONTACT_SECTIONS, value).apply()
+
+    fun isContactSectionShown(section: ContactSections.Section) = section.key in contactSections
 }

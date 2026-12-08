@@ -1,5 +1,9 @@
 package com.novadial.phone.activities
 
+import org.fossify.commons.extensions.setupDialogStuff
+import org.fossify.commons.extensions.getAlertDialogBuilder
+import android.view.View
+import com.novadial.phone.helpers.ContactSections
 import android.widget.Toast
 import android.graphics.Color
 import androidx.core.content.ContextCompat
@@ -123,6 +127,7 @@ class SettingsActivity : SimpleActivity() {
         setupVibrateOnConnect()
         setupVibrateOnDisconnect()
         setupAvatarShape()
+        setupContactSections()
         setupColorfulAvatars()
         setupDialpadVibrations()
         setupDialpadNumbers()
@@ -782,6 +787,39 @@ class SettingsActivity : SimpleActivity() {
                 settingsVibrateOnDisconnect.toggle()
                 config.vibrateOnDisconnect = settingsVibrateOnDisconnect.isChecked
             }
+        }
+    }
+
+    private fun contactSectionName(section: ContactSections.Section): String = getString(
+        when (section) {
+            ContactSections.Section.EMAILS -> R.string.email
+            ContactSections.Section.ADDRESS -> R.string.contact_section_address
+            ContactSections.Section.NOTES -> org.fossify.commons.R.string.notes
+            ContactSections.Section.DATES -> R.string.contact_section_dates
+            ContactSections.Section.NICKNAME -> R.string.contact_section_nickname
+            ContactSections.Section.COMPANY -> R.string.contact_section_company
+            ContactSections.Section.WEBSITES -> R.string.contact_section_websites
+            ContactSections.Section.RECENT_CALLS -> R.string.call_history
+        }
+    )
+
+    /** Which optional sections the contact screen shows; a section with nothing in it never shows. */
+    private fun setupContactSections() {
+        val sections = ContactSections.Section.entries
+        fun summary() = sections.filter { config.isContactSectionShown(it) }.joinToString(", ") { contactSectionName(it) }
+        binding.settingsContactSections.text = summary()
+        binding.settingsContactSectionsHolder.setOnClickListener {
+            val checked = sections.map { config.isContactSectionShown(it) }.toBooleanArray()
+            getAlertDialogBuilder()
+                .setMultiChoiceItems(sections.map { contactSectionName(it) }.toTypedArray(), checked) { _, index, isChecked ->
+                    checked[index] = isChecked
+                }
+                .setPositiveButton(org.fossify.commons.R.string.ok) { _, _ ->
+                    config.contactSections = sections.filterIndexed { index, _ -> checked[index] }.map { it.key }.toSet()
+                    binding.settingsContactSections.text = summary()
+                }
+                .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+                .apply { setupDialogStuff(View(this@SettingsActivity), this, R.string.contact_sections) }
         }
     }
 
