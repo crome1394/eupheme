@@ -3,6 +3,7 @@ package com.novadial.phone.activities
 import org.fossify.commons.extensions.applyColorFilter
 import android.view.View
 import com.novadial.phone.helpers.ContactLabels
+import com.novadial.phone.helpers.ContactSync
 import android.annotation.SuppressLint
 import android.util.Log
 import android.app.Activity
@@ -243,6 +244,7 @@ class MainActivity : SimpleActivity() {
             findItem(R.id.sort).isVisible = currentFragment != getRecentsFragment()
             findItem(R.id.filter).isVisible = currentFragment != getRecentsFragment()
             findItem(R.id.labels).isVisible = currentFragment == getContactsFragment()
+            findItem(R.id.sync_contacts).isVisible = currentFragment != getRecentsFragment()
             findItem(R.id.create_new_contact).isVisible = currentFragment == getContactsFragment()
             findItem(R.id.change_view_type).isVisible = currentFragment == getFavoritesFragment()
             findItem(R.id.column_count).isVisible = currentFragment == getFavoritesFragment() && config.viewType == VIEW_TYPE_GRID
@@ -282,6 +284,7 @@ class MainActivity : SimpleActivity() {
                     R.id.sort -> showSortingDialog(showCustomSorting = getCurrentFragment() is FavoritesFragment)
                     R.id.filter -> showFilterDialog()
                     R.id.labels -> showLabelsDialog()
+                    R.id.sync_contacts -> syncContacts()
                     R.id.settings -> launchSettings()
                     R.id.change_view_type -> changeViewType()
                     R.id.column_count -> changeColumnCount()
@@ -684,6 +687,14 @@ class MainActivity : SimpleActivity() {
                     .setNegativeButton(R.string.cancel, null)
                     .show()
             }
+        }
+    }
+
+    /** Asks every contacts account to sync; the lists refresh by themselves when contacts change. */
+    fun syncContacts() {
+        ensureBackgroundThread {
+            val count = ContactSync.requestAll(this)
+            runOnUiThread { toast(if (count > 0) R.string.sync_requested else R.string.no_sync_accounts) }
         }
     }
 

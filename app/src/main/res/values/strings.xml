@@ -344,4 +344,7 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="labels">Labels</string>
     <string name="no_label">No label</string>
     <string name="no_labels_found">No labels found. Labels come from your contacts accounts, such as CardDAV categories or Google labels.</string>
+    <string name="sync_contacts">Sync contacts</string>
+    <string name="sync_requested">Sync requested</string>
+    <string name="no_sync_accounts">No contacts accounts to sync</string>
 </resources>

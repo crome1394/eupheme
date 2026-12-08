@@ -245,6 +245,7 @@ dependencies {
     implementation(libs.fossify.commons)
     implementation(libs.ezvcard)
     implementation(libs.indicator.fast.scroll)
+    implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.autofit.text.view)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.eventbus)
