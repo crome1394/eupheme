@@ -20,7 +20,6 @@ import android.provider.ContactsContract.CommonDataKinds.Nickname
 import android.provider.ContactsContract.CommonDataKinds.Email
 import com.novadial.phone.helpers.VideoCallApps
 import com.novadial.phone.helpers.StarredGroups
-import androidx.core.view.updatePadding
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ViewCompat
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
