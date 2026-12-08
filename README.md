@@ -1,273 +1,53 @@
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/icon.png" width="160" height="160" alt="NovaDial Icon">
-</p>
+# Eupheme
 
-<h1 align="center">NovaDial</h1>
+<img src="docs/icon.svg" width="96" align="right" alt="">
 
-<p align="center">
-  <strong>Call with Speed. Manage Contacts. Call with Privacy.</strong>
-</p>
+Eupheme is a phone and contacts app for Android: dialer, call history, favourites and a full contact editor in one app. It is a fork of [NovaDial](https://github.com/dhilipmpms/NovaDial) (itself a fork of [Fossify Phone](https://github.com/FossifyOrg/Phone)), adding a contact editor for every field, CardDAV-friendly contacts, spam warnings and a Settings screen that tells you what is missing. No ads, no tracking, no account.
 
-<p align="center">
-  A modern, privacy-friendly Android Phone app combining a full-featured
-  dialer and complete contact management in one application.
-</p>
+[![Release](https://img.shields.io/github/v/release/crome1394/eupheme?style=flat-square)](https://github.com/crome1394/eupheme/releases)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-green.svg?style=flat-square)](LICENSE)
+![Android 8+](https://img.shields.io/badge/Android-8.0%2B-00C853?style=flat-square)
+[![Fork of NovaDial](https://img.shields.io/badge/fork%20of-NovaDial-blueviolet?style=flat-square)](https://github.com/dhilipmpms/NovaDial)
 
-<p align="center">
-  <a href="https://f-droid.org/en/packages/com.novadial.phone/">
-    <img
-      src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-      alt="Get it on F-Droid"
-      width="220">
-  </a>
-</p>
+| Contacts | Contact | Editor | Settings, Status |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/images/contacts.png" width="200" alt="Contacts list"> | <img src="docs/images/contact.png" width="200" alt="Contact screen"> | <img src="docs/images/editor.png" width="200" alt="Contact editor"> | <img src="docs/images/status.png" width="200" alt="Settings Status tab"> |
 
-<p align="center">
-  <a href="https://github.com/dhilipmpms/NovaDial/releases">
-    <img src="https://img.shields.io/github/v/release/dhilipmpms/NovaDial?style=flat-square&color=blue" alt="Latest Release">
-  </a>
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-GPL--3.0-green.svg?style=flat-square" alt="License">
-  </a>
-  <img src="https://img.shields.io/badge/Platform-Android-00C853?style=flat-square" alt="Platform">
-  <img src="https://img.shields.io/badge/Design-Material--3-blueviolet?style=flat-square" alt="Material 3">
-  <img src="https://img.shields.io/github/downloads/dhilipmpms/NovaDial/total" alt="Downloads">
-</p>
+## What Eupheme adds
 
----
+| Area | Features |
+|---|---|
+| Contact editor | Every field a contact can have: emails, websites, addresses (street, city, region, postcode, country), dates with a date picker, relationships, job title, department, name prefix and suffix, labels. Saving changes only what you edited |
+| Contact screen | Sections for email, address with map, dates with age, notes, company, websites, recent calls and call statistics; copy buttons; an All details sheet with every stored field |
+| Contacts list | Group by company, filter by label, show company, phone or email under each name, contact count, pull to sync |
+| Contact sync | Works with any CardDAV server through DAVx5: favourites sync both ways as the `starred` category, labels are CardDAV categories, edits go to the right address book |
+| Calls | Spam warnings from FTC Do Not Call reports (your own free key, warning only), caller verification badge (STIR/SHAKEN), pick the video call app (Meet, WhatsApp, Telegram, Signal), show every call in Call History |
+| Fixes | Missed calls no longer reappear after a reboot, watches show the caller's name, the incoming call screen stays up |
+| Settings | Tabs you can swipe between, and a Status tab that checks the default phone app, permissions, notifications, network, Data Saver, battery and contact sync, with a tap to fix each |
 
-## About NovaDial
+## Install
 
-**NovaDial is more than just a dialer.**
+1. Download the APK from [Releases](https://github.com/crome1394/eupheme/releases) and install it.
+2. Open Eupheme and set it as the default phone app.
+3. Open **Settings → Status** and fix anything marked ✗.
 
-It combines a powerful **Phone Dialer** and a complete **Contacts Manager**
-into one unified Android application.
+Releases are signed with the same key, so each one updates the last. Signing certificate SHA-256:
+`14:EF:A7:4D:FA:DE:BF:04:34:75:A9:51:F9:3D:C1:77:50:9E:92:9D:4D:F3:86:F4:F2:78:E5:91:79:23:DA:01`
 
-You can make calls, manage contacts, view call history, create and edit
-contacts, add contact photos, import and export contacts, and more —
-without needing to install a separate contacts application.
+## Build
 
-### One app for your phone and contacts
-
-NovaDial brings together:
-
--  Dialer
--  Contacts
--  Favorites
--  Recent calls
--  Maximum ringtone Volume feature
--  Contact photos
--  Contact creation and editing
--  VCF contact import and export
--  In-call experience
--  QR and contact sharing
--  Customization options
--  Call Recording 
-
-All in one application.
-
----
-
-## Features
-
-### Dialer
-
-- Fast and responsive dialer
-- Dual SIM support
-- Fast contact lookup
-- Direct calling from contacts and recent calls
-- Clean and modern dialer interface
-- Offline-first experience
-
-
-### Contacts
-
-NovaDial includes a built-in contact manager, so you don't need a
-separate Contacts application.
-
-- Create new contacts
-- Edit existing contacts
-- Delete contacts
-- Multiple phone numbers
-- Contact favorites
-- Contact photos
-- Camera photo capture
-- Contact details
-- QR code sharing
-- Contact sharing
-- Native Android contact integration
-- VCF import and export
-
-### Recent Calls
-
-- Fast call history loading
-- Optimized recent calls view
-- Contact-centric call history
-- Improved call history grouping
-- Multiple Recents UI styles
-- Quick actions from recent calls
-
-### Privacy
-
-NovaDial is designed with privacy in mind.
-
-- No advertisements
-- Open source
-- Offline-first
-- No unnecessary cloud dependency
-- Your contacts remain on your device unless you choose to share or
-  export them
-
-### Call Recording
-
-- Integrated call recording powered by Shizuku
-- Start and stop recordings directly during calls
-- View recording status and elapsed time
-- Browse, play, share, and delete recordings
-- No need to install a separate call recording application
-
-<details>
-    
-<summary><strong>Call Recording Setup – Click here to get started</strong></summary>
-<br>
-
-Requirements
-
-- Install Shizuk - https://github.com/thedjchi/Shizuku
-- Install NovaDial.
-
-Setup Instructions
-1. Open Shizuku and follow its instructions to start the service.
-2. Scroll Down Shizuku look for **View Intents** copy the **auth ID**:
-3. Open NovaDial Settings.
-4. open Configure Call Recording Enable Call Recording and **Acknowledgement** 
-5. paste the **AUTH ID** and authorize 
-6. Start or stop recording directly from the in-call screen.
-
-Managing Recordings
-
-Open the Call Recording History in NovaDial to browse, play, share, or delete your recordings.
-
-Note: Call recording compatibility varies depending on your device and Android version. Please follow your local laws and obtain consent where required.
-
-</details>
-
----
-
-### Stability
-
-Existing calling, Telecom, CallLog, and Recents functionality has been
-preserved while adding the new contact-management capabilities.
-
----
-
-## Screenshots
-
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png" width="30%" alt="Call History" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png" width="30%" alt="Dialer" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png" width="30%" alt="Call Details" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_en-US.png" width="30%" alt="Contact Details" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_en-US.png" width="30%" alt="QR Code" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_en-US.png" width="30%" alt="About" />
-</p>
-
----
-
-## Installation
-
-Download the latest APK from the Releases section or build from source.
-
-## Building
-
-### Clone the repository
-
-```bash
-git clone https://github.com/dhilipmpms/NovaDial.git
-cd NovaDial
-```
-### Configure Android SDK
-
-create a `local.properties` file in the project root and specify the path to you Android SDK:
-
-```properties
-sdk.dir=/path/to/your/Android/sdk
-```
-Examples:
-
-```properties
-sdk.dir=/home/username/Andoird/sdk
+```sh
+./gradlew assembleCoreDebug     # installs beside a release as "Eupheme Debug"
 ```
 
-### Build the application
+## Documentation
 
-Debug build:
+| Document | Contents |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is laid out and where Eupheme's additions live |
+| [docs/FORK.md](docs/FORK.md) | Branches, merging NovaDial changes, sending fixes upstream, releases |
+| [CHANGELOG.md](CHANGELOG.md) | Changes in each release |
 
-```bash
-./gradlew assembleCoreDebug
-```
+## Credits and licence
 
-Release builds:
-
-| Command | Flavor | scrcpy-server | Output | Publish as |
-| --- | --- | --- | --- | --- |
-| `./gradlew assembleCoreRelease` | core (F-Droid) | not included, never downloaded | `app/build/outputs/apk/core/release/phone-<versionCode>-core-release.apk` | `NovaDial-v<version>.apk` |
-| `./gradlew assembleFossRelease` | foss (GitHub) | downloaded at build time, SHA-256 checked, bundled | `app/build/outputs/apk/foss/release/phone-<versionCode>-foss-release.apk` | `NovaDial-v<version>-bundled.apk` |
-
-The core build makes no network request for scrcpy. Users of the core build import scrcpy-server (version shown in the app)
-themselves (Settings → Call recording); the app checks its SHA-256 before using it. See [NOTICE](NOTICE).
-
-Generated APKs can be found in:
-
-```text
-app/build/outputs/apk/
-```
-
-## Credits
-
-NovaDial is based on the excellent Fossify Phone project.
-
-Original Project:
-
-https://github.com/FossifyOrg/Phone
-
-Huge thanks to the Fossify team for creating and maintaining the original open-source application.
-
-
-## Maintainer
-
-Dhilip
-
-GitHub:
-https://github.com/dhilipmpms
-
-NovaDial Repository:
-https://github.com/dhilipmpms/NovaDial
-
-## ☕ Support My Open Source Work
-
-If you find NovaDial or my other open-source projects useful, consider supporting my work:
-
-[![Buy Me a Coffee](https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png)](https://www.buymeacoffee.com/dhilipmpms)
-
-## 🌍 Translations
-
-NovaDial uses [Weblate](https://weblate.org/) for community translation
-management.
-
-Translations are maintained through our
-[NovaDial Weblate project](https://hosted.weblate.org/projects/novadial/).
-
-[![Translation status](https://hosted.weblate.org/widget/novadial/multi-auto.svg)](https://hosted.weblate.org/projects/novadial/)
-
-## License
-
-NovaDial follows the same open-source license as the original Fossify Phone project.
-
-Please refer to the LICENSE file for details.
-
-## Disclaimer
-
-NovaDial is an independent community fork and is not affiliated with, endorsed by, or maintained by the Fossify organization.
-
-All credit for the original foundation of this project belongs to the Fossify contributors.
+Eupheme builds on the work of [NovaDial](https://github.com/dhilipmpms/NovaDial) and [Fossify Phone](https://github.com/FossifyOrg/Phone); general fixes are offered back to NovaDial. Licensed under the [GNU GPL v3](LICENSE).

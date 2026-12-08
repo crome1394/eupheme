@@ -1,5 +1,25 @@
 # Changelog
 
+## Eupheme
+
+### Unreleased
+- From NovaDial: contacts kept in private phone storage can be opened, starred and deleted.
+
+### 0.1.1 - 2026-12-08
+- Fixed: an error on first launch, and icon colours that could not be changed.
+
+### 0.1.0 - 2026-12-08
+First Eupheme release, based on NovaDial 1.8.1.
+- Contact editor for every field: emails, websites, addresses in parts, dates with a date picker, relationships, job title, department, name prefix and suffix, labels; saving changes only what was edited.
+- Contact screen sections (email, address with map, dates, notes, company, websites, recent calls, call statistics), copy buttons and an All details sheet.
+- Contacts list: group by company, label filter, details under each name, contact count, pull to sync.
+- Two-way favourites with CardDAV (`starred` category); edits go to the right address book.
+- Spam warnings from FTC Do Not Call reports, caller verification badge, choice of video call app, show every call.
+- Fixed: missed calls returning after a reboot, watches showing the app name instead of the caller, the incoming call screen closing.
+- Settings in tabs, with a Status tab that checks what the app depends on.
+
+## NovaDial
+
 NovaDial is a fork of Fossify Phone.
 
 For changes prior to the fork, see the Fossify Phone project history.
