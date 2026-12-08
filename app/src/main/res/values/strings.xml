@@ -359,4 +359,6 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="address_region">State / Region</string>
     <string name="address_postcode">ZIP / Postcode</string>
     <string name="address_country">Country</string>
+    <string name="caller_verified">✓ Verified number</string>
+    <string name="caller_failed_verification">⚠ Number failed verification: possibly spoofed</string>
 </resources>
