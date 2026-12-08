@@ -70,13 +70,13 @@ object ContactApps {
         val id = contactId?.takeIf { it > 0 } ?: fallbackNumber?.let { lookupContactId(context, it) }
         val numbers = mutableListOf<String>()
         val emails = mutableListOf<String>()
-        val rows = mutableListOf<Pair<Long, String>>()
+        val rows = mutableListOf<Triple<Long, String, String?>>()
         if (id != null) {
-            query(context, id) { dataId, mime, value ->
+            query(context, id) { dataId, mime, value, accountType ->
                 when (mime) {
                     Phone.CONTENT_ITEM_TYPE -> numbers += value
                     Email.CONTENT_ITEM_TYPE -> emails += value
-                    else -> if (mime.startsWith(APP_MIME_PREFIX) && mime !in STANDARD_MIMES) rows += dataId to mime
+                    else -> if (mime.startsWith(APP_MIME_PREFIX) && mime !in STANDARD_MIMES) rows += Triple(dataId, mime, accountType)
                 }
             }
         }
@@ -84,10 +84,9 @@ object ContactApps {
 
         val chats = LinkedHashMap<String, Intent>()
         val videos = LinkedHashMap<String, Intent>()
-        for ((dataId, mime) in rows) {
+        for ((dataId, mime, accountType) in rows) {
             val intent = Intent(Intent.ACTION_VIEW).setDataAndType(ContentUris.withAppendedId(Data.CONTENT_URI, dataId), mime)
-            val pkg = context.packageManager.resolveActivity(intent, 0)?.activityInfo?.packageName ?: continue
-            if (pkg == context.packageName) continue
+            val pkg = appForEntry(context, intent, accountType) ?: continue
             intent.setPackage(pkg)
             when (kindOf(mime)) {
                 Kind.VIDEO -> videos.putIfAbsent(pkg, intent)
@@ -113,6 +112,19 @@ object ContactApps {
         return (chats.keys + videos.keys).distinct().map { pkg ->
             Entry(pkg, appLabel(context, pkg), appIcon(context, pkg), chats[pkg], videos[pkg])
         }
+    }
+
+    /**
+     * The app that opens a contact entry. An app keeps its entries in its own account, named after
+     * its package (org.telegram.messenger), so that is tried first; otherwise the app that handles
+     * the entry's type. When several apps do, Android answers with its chooser, which isn't an app.
+     */
+    private fun appForEntry(context: Context, intent: Intent, accountType: String?): String? {
+        val handlers = context.packageManager.queryIntentActivities(intent, 0)
+            .map { it.activityInfo.packageName }
+            .filter { it != context.packageName && it != "android" }
+            .distinct()
+        return accountType?.takeIf { it in handlers } ?: handlers.singleOrNull()
     }
 
     /** Meet reaches Google accounts by email: a Gmail address is surely one, so it goes first. */
@@ -191,9 +203,9 @@ object ContactApps {
             val mimes = HashSet<String>()
             while (cursor.moveToNext()) mimes += cursor.getString(0)
             for (mime in mimes) {
-                val probe = Intent(Intent.ACTION_VIEW).setType(mime)
-                context.packageManager.resolveActivity(probe, 0)?.activityInfo?.packageName
-                    ?.takeIf { it != context.packageName && it != "android" }?.let(packages::add)
+                context.packageManager.queryIntentActivities(Intent(Intent.ACTION_VIEW).setType(mime), 0)
+                    .map { it.activityInfo.packageName }
+                    .filterTo(packages) { it != context.packageName && it != "android" }
             }
         }
         return packages.map { it to appLabel(context, it) }
@@ -223,15 +235,15 @@ object ContactApps {
         ContactsContract.CommonDataKinds.Identity.CONTENT_ITEM_TYPE
     )
 
-    private fun query(context: Context, contactId: Long, row: (Long, String, String) -> Unit) {
-        context.contentResolver.query(
-            Data.CONTENT_URI, arrayOf(Data._ID, Data.MIMETYPE, Data.DATA1), "${Data.CONTACT_ID} = ?", arrayOf(contactId.toString()), null
-        )?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val mime = cursor.getString(1) ?: continue
-                row(cursor.getLong(0), mime, cursor.getString(2).orEmpty())
+    private fun query(context: Context, contactId: Long, row: (Long, String, String, String?) -> Unit) {
+        val projection = arrayOf(Data._ID, Data.MIMETYPE, Data.DATA1, ContactsContract.RawContacts.ACCOUNT_TYPE)
+        context.contentResolver.query(Data.CONTENT_URI, projection, "${Data.CONTACT_ID} = ?", arrayOf(contactId.toString()), null)
+            ?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val mime = cursor.getString(1) ?: continue
+                    row(cursor.getLong(0), mime, cursor.getString(2).orEmpty(), cursor.getString(3))
+                }
             }
-        }
     }
 
     private fun isInstalled(context: Context, packageName: String) = try {
