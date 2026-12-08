@@ -23,7 +23,6 @@ import com.novadial.phone.helpers.StarredGroups
 import androidx.core.view.updatePadding
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ViewCompat
-import android.os.Build
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
 import androidx.activity.addCallback
 import android.widget.TextView
@@ -1427,24 +1426,21 @@ class ContactDetailsActivity : SimpleActivity() {
     }
 
     /**
-     * Keeps the edit dialog, and so its Save and Cancel buttons, above the keyboard. A dialog
-     * sized to its content kept its keyboard-time height after the keyboard closed, cutting the
-     * buttons off, so it is full height and, from Android 11, lifted by the keyboard's height.
+     * Keeps the edit dialog, and so its Save and Cancel buttons, above the keyboard. The dialog
+     * shrinks for the keyboard, but sized to its content it kept the smaller height after the
+     * keyboard closed, cutting the buttons off, so it is measured again when the keyboard hides.
      */
     private fun keepAboveKeyboard(dialog: AlertDialog) {
         val window = dialog.window ?: return
-        window.setLayout(window.attributes.width, WindowManager.LayoutParams.MATCH_PARENT)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            return
-        }
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-        val content = window.decorView.findViewById<View>(android.R.id.content) ?: return
-        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
-            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            val navigation = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
-            view.updatePadding(bottom = (keyboard - navigation).coerceAtLeast(0))
-            insets
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        val decor = window.decorView
+        var keyboardShown = false
+        decor.viewTreeObserver.addOnGlobalLayoutListener {
+            val shown = ViewCompat.getRootWindowInsets(decor)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            if (keyboardShown && !shown) {
+                decor.post { window.setLayout(window.attributes.width, WindowManager.LayoutParams.WRAP_CONTENT) }
+            }
+            keyboardShown = shown
         }
     }
 
