@@ -1139,7 +1139,10 @@ class ContactDetailsActivity : SimpleActivity() {
 
     /** Opens this contact in the phone's contacts app, never in this app. */
     private fun openInContactsApp() {
-        val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId))
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(
+            ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId),
+            ContactsContract.Contacts.CONTENT_ITEM_TYPE
+        )
         val others = packageManager.queryIntentActivities(intent, 0).filter { it.activityInfo.packageName != packageName }
         when {
             others.isEmpty() -> toast(R.string.no_app_found)
