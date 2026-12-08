@@ -337,4 +337,6 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     </plurals>
     <string name="social_apps">Social apps</string>
     <string name="social_app_video">%s video call</string>
+    <string name="group_by_company">Group by company</string>
+    <string name="no_company">No company</string>
 </resources>

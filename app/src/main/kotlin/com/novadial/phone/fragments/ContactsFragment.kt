@@ -1,6 +1,9 @@
 package com.novadial.phone.fragments
 
 import com.novadial.phone.helpers.ListCountFooter
+import com.reddit.indicatorfastscroll.FastScrollItemIndicator
+import com.novadial.phone.helpers.CompanyGroups
+import com.novadial.phone.helpers.ListHeadings
 import android.content.Context
 import android.util.AttributeSet
 import org.fossify.commons.adapters.MyRecyclerViewAdapter
@@ -42,6 +45,26 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     RefreshItemsListener {
     private lateinit var binding: FragmentLettersLayoutBinding
     private var allContacts = ArrayList<Contact>()
+    private var isSearching = false
+
+    private val isGrouped get() = context.config.groupByCompany && !isSearching
+
+    private fun company(contact: Contact) = contact.organization.company
+
+    /** The contacts in the order the list shows them: grouped by company when that's on. */
+    private fun ordered(contacts: List<Contact>): ArrayList<Contact> =
+        ArrayList(if (isGrouped) CompanyGroups.sort(contacts, ::company) else contacts)
+
+    private val companyHeadings by lazy {
+        ListHeadings(context) { position ->
+            val contacts = (binding.fragmentList.adapter as? ContactsAdapter)?.contacts
+            if (!isGrouped || contacts == null) {
+                null
+            } else {
+                CompanyGroups.headingAt(contacts, position, ::company)?.ifEmpty { context.getString(R.string.no_company) }
+            }
+        }.also { binding.fragmentList.addItemDecoration(it) }
+    }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -84,6 +107,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
 
     override fun setupColors(textColor: Int, primaryColor: Int, properPrimaryColor: Int) {
         countFooter.textColor = textColor.adjustAlpha(COUNT_ALPHA)
+        companyHeadings.textColor = properPrimaryColor
         binding.fragmentList.invalidateItemDecorations()
         binding.apply {
             (fragmentList.adapter as? MyRecyclerViewAdapter)?.updateTextColor(textColor)
@@ -104,7 +128,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
             (activity as? MainActivity)?.cacheContacts()
 
             activity?.runOnUiThread {
-                gotContacts(allContacts)
+                gotContacts(ordered(allContacts))
                 callback?.invoke()
             }
         }
@@ -156,16 +180,27 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     }
 
     private fun setupLetterFastScroller(contacts: ArrayList<Contact>) {
-        binding.letterFastscroller.setupWithContacts(binding.fragmentList, contacts)
+        if (isGrouped) {
+            // Grouped: jump by company initial; contacts with no company come last, under "–".
+            binding.letterFastscroller.setupWithRecyclerView(binding.fragmentList, { position ->
+                val initial = contacts.getOrNull(position)?.let(::company)?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "–"
+                FastScrollItemIndicator.Text(initial)
+            })
+        } else {
+            binding.letterFastscroller.setupWithContacts(binding.fragmentList, contacts)
+        }
     }
 
     override fun onSearchClosed() {
         binding.fragmentPlaceholder.beVisibleIf(allContacts.isEmpty())
-        (binding.fragmentList.adapter as? ContactsAdapter)?.updateItems(allContacts)
-        setupLetterFastScroller(allContacts)
+        isSearching = false
+        val shown = ordered(allContacts)
+        (binding.fragmentList.adapter as? ContactsAdapter)?.updateItems(shown)
+        setupLetterFastScroller(shown)
     }
 
     override fun onSearchQueryChanged(text: String) {
+        isSearching = text.isNotBlank()
         val fixedText = text.trim().replace("\\s+".toRegex(), " ")
         val shouldNormalize = fixedText.normalizeString() == fixedText
         val filtered = allContacts.filter { contact ->

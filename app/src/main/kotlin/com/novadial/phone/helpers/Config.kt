@@ -119,6 +119,10 @@ class Config(context: Context) : BaseConfig(context) {
     var videoCallApp: String
         get() = prefs.getString(VIDEO_CALL_APP, ContactApps.ASK) ?: ContactApps.ASK
         set(videoCallApp) = prefs.edit().putString(VIDEO_CALL_APP, videoCallApp).apply()
+    // Contacts tab: contacts grouped under their company's name.
+    var groupByCompany: Boolean
+        get() = prefs.getBoolean(GROUP_BY_COMPANY, false)
+        set(groupByCompany) = prefs.edit().putBoolean(GROUP_BY_COMPANY, groupByCompany).apply()
 
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)
