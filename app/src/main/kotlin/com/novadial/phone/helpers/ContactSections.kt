@@ -17,8 +17,12 @@ object ContactSections {
         NICKNAME("nickname", false),
         COMPANY("company", false),
         WEBSITES("websites", false),
+        CALL_STATISTICS("call_statistics", true),
         RECENT_CALLS("recent_calls", true)
     }
+
+    /** The sections that existed before new ones were tracked, for choices saved back then. */
+    val LEGACY_KEYS = setOf("emails", "address", "notes", "dates", "nickname", "company", "websites", "recent_calls")
 
     fun defaultKeys(): Set<String> = Section.entries.filter { it.defaultOn }.map { it.key }.toSet()
 

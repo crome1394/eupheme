@@ -2,13 +2,13 @@ package com.novadial.phone.activities
 
 import com.novadial.phone.databinding.ItemContactDetailBinding
 import com.novadial.phone.databinding.ItemContactSectionBinding
+import com.novadial.phone.helpers.CallStats
 import com.novadial.phone.helpers.ContactSections
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import java.time.LocalDate
 import android.widget.TextView
-import android.text.format.DateUtils
 import android.graphics.Typeface
 import android.content.pm.PackageManager
 import android.content.ComponentName
@@ -291,6 +291,7 @@ class ContactDetailsActivity : SimpleActivity() {
         binding.phoneNumbersCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
         binding.emailsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
         binding.recentCallsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
+        binding.callStatsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
         binding.socialAppsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
         binding.contactSettingsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
 
@@ -810,15 +811,41 @@ class ContactDetailsActivity : SimpleActivity() {
     /** The contact's last few calls of any kind, missed included, with a link to the full history. */
     private fun bindRecentCalls() {
         val number = phoneNumbersList.firstOrNull()?.number
-        if (number.isNullOrBlank() || !config.isContactSectionShown(ContactSections.Section.RECENT_CALLS)) {
+        val showStats = config.isContactSectionShown(ContactSections.Section.CALL_STATISTICS)
+        val showRecent = config.isContactSectionShown(ContactSections.Section.RECENT_CALLS)
+        if (number.isNullOrBlank() || (!showStats && !showRecent)) {
             binding.recentCallsCard.beGone()
+            binding.callStatsCard.beGone()
             return
         }
         val generation = loadGeneration
         RecentsHelper(this).getCallHistoryForNumber(number) { calls ->
             runOnUiThread {
-                if (generation == loadGeneration && !isDestroyed) showRecentCalls(calls)
+                if (generation == loadGeneration && !isDestroyed) {
+                    showCallStatistics(if (showStats) calls else emptyList())
+                    showRecentCalls(if (showRecent) calls else emptyList())
+                }
             }
+        }
+    }
+
+    /** Totals by call type and the time spent talking, like the card on the call details screen. */
+    private fun showCallStatistics(calls: List<RecentCall>) {
+        binding.callStatsCard.beVisibleIf(calls.isNotEmpty())
+        if (calls.isEmpty()) return
+        val cardBgColor = if (config.novaAmoledBlack) Color.parseColor("#151515") else resources.getColor(R.color.nova_card, theme)
+        val textColor = cardBgColor.getContrastColor()
+        val counts = CallStats.count(calls.map { it.type to it.duration })
+        binding.apply {
+            statsTotal.text = "${getString(R.string.total)}\n${counts.total}"
+            statsIncoming.text = "${getString(R.string.incoming)}\n${counts.incoming}"
+            statsOutgoing.text = "${getString(R.string.outgoing)}\n${counts.outgoing}"
+            statsMissed.text = "${getString(R.string.missed)}\n${counts.missed}"
+            callStatsDuration.text = formatSecondsToShortTimeString(counts.talkedSeconds)
+            listOf(statsTotal, statsIncoming, statsOutgoing, statsMissed, callStatsDuration).forEach { it.setTextColor(textColor) }
+            callStatsDurationLabel.setTextColor(textColor.adjustAlpha(0.7f))
+            callStatsDivider.setBackgroundColor(textColor.adjustAlpha(0.15f))
+            callStatsTitle.setTextColor(getNovaAccentColor().adjustForContrast(cardBgColor))
         }
     }
 
@@ -829,16 +856,6 @@ class ContactDetailsActivity : SimpleActivity() {
         val calls = allCalls.take(RECENT_CALLS_SHOWN)
         val cardBgColor = if (config.novaAmoledBlack) Color.parseColor("#151515") else resources.getColor(R.color.nova_card, theme)
         val textColor = cardBgColor.getContrastColor()
-        // "42 calls · 3h 10m total · last call 2 days ago"
-        val talkedSeconds = allCalls.sumOf { it.duration.coerceAtLeast(0) }
-        binding.recentCallsSummary.text = getString(
-            R.string.call_summary,
-            resources.getQuantityString(R.plurals.call_count, allCalls.size, allCalls.size),
-            formatSecondsToShortTimeString(talkedSeconds),
-            DateUtils.getRelativeTimeSpanString(allCalls.first().startTS, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-        )
-        binding.recentCallsSummary.setTextColor(textColor.adjustAlpha(0.7f))
-        binding.recentCallsSummary.beVisible()
         val missedColor = resources.getColor(R.color.color_missed_call, theme)
         val incomingColor = resources.getColor(R.color.color_incoming_call, theme)
         val outgoingColor = resources.getColor(R.color.color_outgoing_call, theme)

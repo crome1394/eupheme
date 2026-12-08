@@ -71,3 +71,4 @@ const val JABBER = "Jabber"
 
 // Which optional sections the contact screen shows (keys of ContactSections.Section)
 const val CONTACT_SECTIONS = "contact_sections"
+const val CONTACT_SECTIONS_KNOWN = "contact_sections_known"

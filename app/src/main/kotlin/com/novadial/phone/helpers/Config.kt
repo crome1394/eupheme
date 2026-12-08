@@ -259,9 +259,17 @@ class Config(context: Context) : BaseConfig(context) {
     }
 
     /** Keys of the optional contact screen sections to show; see [ContactSections.Section]. */
+    /** The sections switched on; a section added since the choice was saved takes its default. */
     var contactSections: Set<String>
-        get() = prefs.getStringSet(CONTACT_SECTIONS, null) ?: ContactSections.defaultKeys()
-        set(value) = prefs.edit().putStringSet(CONTACT_SECTIONS, value).apply()
+        get() {
+            val saved = prefs.getStringSet(CONTACT_SECTIONS, null) ?: return ContactSections.defaultKeys()
+            val known = prefs.getStringSet(CONTACT_SECTIONS_KNOWN, null) ?: ContactSections.LEGACY_KEYS
+            return saved + ContactSections.Section.entries.filter { it.defaultOn && it.key !in known }.map { it.key }
+        }
+        set(value) = prefs.edit()
+            .putStringSet(CONTACT_SECTIONS, value)
+            .putStringSet(CONTACT_SECTIONS_KNOWN, ContactSections.Section.entries.map { it.key }.toSet())
+            .apply()
 
     fun isContactSectionShown(section: ContactSections.Section) = section.key in contactSections
 }

@@ -58,6 +58,6 @@ class ContactSectionsTest {
 
     @Test
     fun `defaults show the common sections only`() {
-        assertEquals(setOf("emails", "address", "notes", "dates", "recent_calls"), ContactSections.defaultKeys())
+        assertEquals(setOf("emails", "address", "notes", "dates", "call_statistics", "recent_calls"), ContactSections.defaultKeys())
     }
 }
