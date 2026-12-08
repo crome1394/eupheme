@@ -798,11 +798,23 @@ class CallActivity : SimpleActivity() {
         binding.holdStatusLabel.beInvisibleIf(!isOnHold)
     }
 
+    /** A number people reported as spam outranks the carrier's verdict; saved contacts are never flagged. */
+    private fun showSpamWarning(call: Call, contact: CallContact) {
+        val saved = contact.name.isNotEmpty() && contact.name != contact.number
+        if (!config.spamWarnings || saved || contact.number.isEmpty()) return
+        ensureBackgroundThread {
+            val report = SpamReports.get(this).lookup(contact.number) ?: return@ensureBackgroundThread
+            runOnUiThread {
+                if (call == CallManager.getPrimaryCall()) showCallerBadge(CallerBadge.forReport(report))
+            }
+        }
+    }
+
     private fun showCallerBadge(badge: CallerBadge.Badge?) {
         binding.callerBadge.apply {
             beVisibleIf(badge != null)
             if (badge == null) return
-            text = getString(badge.text)
+            text = getString(badge.text, *badge.args.toTypedArray())
             val color = if (badge.kind == CallerBadge.Kind.VERIFIED) VERIFIED_COLOR else WARNING_COLOR
             setTextColor(color)
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -1182,6 +1194,7 @@ class CallActivity : SimpleActivity() {
                 updateOtherPersonsInfo(contact, avatar)
                 checkCalledSIMCard()
             }
+            showSpamWarning(targetCall, contact)
         }
     }
 

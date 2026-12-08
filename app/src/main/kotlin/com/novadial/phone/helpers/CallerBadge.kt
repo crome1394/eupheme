@@ -14,7 +14,14 @@ import com.novadial.phone.R
 object CallerBadge {
     enum class Kind { VERIFIED, WARNING }
 
-    class Badge(@StringRes val text: Int, val kind: Kind)
+    class Badge(@StringRes val text: Int, val kind: Kind, val args: List<Any> = emptyList())
+
+    /** People reported the number to the FTC for unwanted calls. */
+    fun forReport(report: SpamReports.Report?): Badge? = report?.let {
+        Badge(R.string.caller_reported_spam, Kind.WARNING, listOf(it.count, it.lastDay.format(SHORT_DATE)))
+    }
+
+    private val SHORT_DATE = java.time.format.DateTimeFormatter.ofPattern("MMM d")
 
     fun forVerification(status: Int): Badge? = when (status) {
         Connection.VERIFICATION_STATUS_PASSED -> Badge(R.string.caller_verified, Kind.VERIFIED)

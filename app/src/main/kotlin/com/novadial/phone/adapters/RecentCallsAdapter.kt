@@ -1,5 +1,6 @@
 package com.novadial.phone.adapters
 
+import com.novadial.phone.helpers.SpamReports
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.drawable.Drawable
@@ -615,14 +616,26 @@ class RecentCallsAdapter(
                         null
                     }
 
-                    text = location
-                    setTextColor(textColor)
+                    // Numbers not in the contacts that people reported to the FTC say so instead.
+                    val report = if (matchingContact == null && activity.config.spamWarnings) {
+                        SpamReports.get(activity).lookup(call.phoneNumber)
+                    } else {
+                        null
+                    }
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.8f)
-                    beVisibleIf(
-                        phoneNumber != null
-                                && phoneNumber.countryCodeSource != Phonenumber.PhoneNumber.CountryCodeSource.FROM_DEFAULT_COUNTRY
-                                && (location != locale.displayCountry || matchingContact == null)
-                    )
+                    if (report != null) {
+                        text = activity.getString(R.string.recents_reported_spam, report.count)
+                        setTextColor(SPAM_COLOR)
+                        beVisibleIf(true)
+                    } else {
+                        text = location
+                        setTextColor(textColor)
+                        beVisibleIf(
+                            phoneNumber != null
+                                    && phoneNumber.countryCodeSource != Phonenumber.PhoneNumber.CountryCodeSource.FROM_DEFAULT_COUNTRY
+                                    && (location != locale.displayCountry || matchingContact == null)
+                        )
+                    }
                 }
 
                 itemRecentsSimImage.beVisibleIf(areMultipleSIMsAvailable && call.simID != -1)
@@ -702,6 +715,7 @@ class RecentCallsAdapter(
     }
 
     companion object {
+        private const val SPAM_COLOR = 0xFFE5533D.toInt()
         private const val VIEW_TYPE_DATE = 0
         private const val VIEW_TYPE_CALL = 1
     }

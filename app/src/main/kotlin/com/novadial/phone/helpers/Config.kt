@@ -143,6 +143,22 @@ class Config(context: Context) : BaseConfig(context) {
     var hiddenEditorFields: Set<String>
         get() = prefs.getStringSet(HIDDEN_EDITOR_FIELDS, emptySet()) ?: emptySet()
         set(fields) = prefs.edit().putStringSet(HIDDEN_EDITOR_FIELDS, fields).apply()
+    // Spam warnings from FTC reports: on or off, the api.data.gov key, and the last update.
+    var spamWarnings: Boolean
+        get() = prefs.getBoolean(SPAM_WARNINGS, false)
+        set(on) = prefs.edit().putBoolean(SPAM_WARNINGS, on).apply()
+
+    var ftcApiKey: String
+        get() = prefs.getString(FTC_API_KEY, "").orEmpty()
+        set(key) = prefs.edit().putString(FTC_API_KEY, key).apply()
+
+    var spamListUpdatedAt: Long
+        get() = prefs.getLong(SPAM_LIST_UPDATED_AT, 0L)
+        set(time) = prefs.edit().putLong(SPAM_LIST_UPDATED_AT, time).apply()
+
+    var spamListLastResult: String
+        get() = prefs.getString(SPAM_LIST_LAST_RESULT, "").orEmpty()
+        set(result) = prefs.edit().putString(SPAM_LIST_LAST_RESULT, result).apply()
 
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)

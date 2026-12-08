@@ -15,6 +15,9 @@ import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_PHONE
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_COMPANY
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_NONE
 import com.novadial.phone.helpers.EditorFields
+import com.novadial.phone.services.SpamListJobService
+import com.novadial.phone.helpers.SpamReports
+import com.novadial.phone.helpers.FtcReports
 import android.widget.Toast
 import android.graphics.Color
 import androidx.core.content.ContextCompat
@@ -56,6 +59,8 @@ import org.fossify.commons.dialogs.ConfirmationDialog
 
 class SettingsActivity : SimpleActivity() {
     companion object {
+        private const val SPAM_DIALOG_PADDING_DP = 20
+        private const val FTC_KEY_SIGNUP_URL = "https://api.data.gov/signup/"
         private const val CALL_HISTORY_FILE_TYPE = "application/json"
         private val IMPORT_CALL_HISTORY_FILE_TYPES = buildList {
             add("application/json")
@@ -122,6 +127,7 @@ class SettingsActivity : SimpleActivity() {
         setupDefaultDialer()
         setupFullScreenCalls()
         setupManageBlockedNumbers()
+        setupSpamWarnings()
         setupCallRecordings()
         setupManageSpeedDial()
         setupChangeDateTimeFormat()
@@ -457,6 +463,91 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsCallRecordingSetupHolder.setOnClickListener {
             startActivity(Intent(this@SettingsActivity, CallRecordingSettingsActivity::class.java))
         }
+    }
+
+    private fun setupSpamWarnings() {
+        refreshSpamWarningsSummary()
+        binding.settingsSpamWarningsHolder.setOnClickListener { showSpamWarningsDialog() }
+    }
+
+    private fun refreshSpamWarningsSummary() {
+        binding.settingsSpamWarnings.text = when {
+            !config.spamWarnings -> getString(R.string.spam_warnings_off)
+            else -> when (config.spamListLastResult) {
+                FtcReports.Result.BAD_KEY.name -> getString(R.string.spam_result_bad_key)
+                FtcReports.Result.NETWORK_ERROR.name -> getString(R.string.spam_result_network_error)
+                FtcReports.Result.RATE_LIMITED.name -> getString(R.string.spam_result_rate_limited)
+                else -> spamListStatus()
+            }
+        }
+    }
+
+    private fun spamListStatus(): String {
+        if (config.spamListUpdatedAt == 0L) return getString(R.string.spam_warnings_waiting)
+        val (numbers, days) = SpamReports.get(this).stats()
+        val updated = android.text.format.DateUtils.getRelativeTimeSpanString(config.spamListUpdatedAt)
+        return getString(R.string.spam_warnings_status, java.text.NumberFormat.getIntegerInstance().format(numbers), days, updated)
+    }
+
+    private fun showSpamWarningsDialog() {
+        val padding = (resources.displayMetrics.density * SPAM_DIALOG_PADDING_DP).toInt()
+        val textColor = getProperTextColor()
+        val explain = android.widget.TextView(this).apply {
+            text = getString(R.string.spam_warnings_explain)
+            setTextColor(textColor)
+        }
+        val enable = android.widget.CheckBox(this).apply {
+            text = getString(R.string.spam_warnings_enable)
+            setTextColor(textColor)
+            isChecked = config.spamWarnings
+        }
+        val key = android.widget.EditText(this).apply {
+            hint = getString(R.string.ftc_api_key)
+            setText(config.ftcApiKey)
+            setSingleLine()
+            setTextColor(textColor)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        }
+        val getKey = android.widget.TextView(this).apply {
+            text = getString(R.string.ftc_api_key_get)
+            setTextColor(getProperPrimaryColor())
+            setPadding(0, padding / 2, 0, padding / 2)
+            setOnClickListener { launchViewIntent(FTC_KEY_SIGNUP_URL) }
+        }
+        val column = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+            listOf(explain, enable, key, getKey).forEach { addView(it) }
+        }
+        fun save(): Boolean {
+            config.spamWarnings = enable.isChecked
+            config.ftcApiKey = key.text.toString().trim()
+            if (!config.spamWarnings) {
+                ensureBackgroundThread { SpamReports.get(this).clear() }
+                config.spamListUpdatedAt = 0L
+                config.spamListLastResult = ""
+            }
+            return config.spamWarnings
+        }
+        getAlertDialogBuilder()
+            .setTitle(R.string.spam_warnings)
+            .setView(android.widget.ScrollView(this).apply { addView(column) })
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val firstTime = save() && config.spamListUpdatedAt == 0L
+                SpamListJobService.sync(this, runNow = firstTime)
+                refreshSpamWarningsSummary()
+            }
+            .setNeutralButton(R.string.spam_update_now) { _, _ ->
+                if (save() && config.ftcApiKey.isBlank()) toast(R.string.spam_needs_key)
+                if (config.spamWarnings && config.ftcApiKey.isNotBlank()) {
+                    config.spamListLastResult = ""
+                    SpamListJobService.sync(this, runNow = true)
+                    toast(R.string.spam_update_started)
+                }
+                refreshSpamWarningsSummary()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun setupManageBlockedNumbers() {
