@@ -135,6 +135,10 @@ class Config(context: Context) : BaseConfig(context) {
     var showUnlabelledContacts: Boolean
         get() = prefs.getBoolean(SHOW_UNLABELLED_CONTACTS, true)
         set(show) = prefs.edit().putBoolean(SHOW_UNLABELLED_CONTACTS, show).apply()
+    // Contacts tab: the second line under each name (CONTACT_LIST_DETAIL_*).
+    var contactListDetail: Int
+        get() = prefs.getInt(CONTACT_LIST_DETAIL, CONTACT_LIST_DETAIL_NONE)
+        set(detail) = prefs.edit().putInt(CONTACT_LIST_DETAIL, detail).apply()
 
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)

@@ -293,6 +293,29 @@
             </RelativeLayout>
 
             <RelativeLayout
+                android:id="@+id/settings_contact_list_detail_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_contact_list_detail_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/contact_list_detail" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_contact_list_detail"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_contact_list_detail_label"
+                    tools:text="None" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
                 android:id="@+id/settings_custom_contact_name_format_holder"
                 style="@style/SettingsHolderTextViewStyle"
                 android:layout_width="match_parent"

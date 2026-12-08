@@ -181,6 +181,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
                     contacts = contacts,
                     recyclerView = binding.fragmentList,
                     refreshItemsListener = this,
+                    showListDetails = true,
                     itemClick = {
                         val contact = it as Contact
                         if (context.config.onContactClick == ON_CLICK_VIEW_CONTACT || contact.phoneNumbers.isEmpty()) {

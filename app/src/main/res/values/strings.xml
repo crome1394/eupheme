@@ -347,4 +347,5 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="sync_contacts">Sync contacts</string>
     <string name="sync_requested">Sync requested</string>
     <string name="no_sync_accounts">No contacts accounts to sync</string>
+    <string name="contact_list_detail">Contact list details</string>
 </resources>

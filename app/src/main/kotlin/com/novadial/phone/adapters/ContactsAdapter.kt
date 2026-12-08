@@ -1,5 +1,7 @@
 package com.novadial.phone.adapters
 
+import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_NONE
+import com.novadial.phone.helpers.ContactListDetails
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -17,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import com.bumptech.glide.Glide
 import org.fossify.commons.adapters.MyRecyclerViewAdapter
+import org.fossify.commons.databinding.ItemContactWithNumberBinding
 import org.fossify.commons.databinding.ItemContactWithoutNumberBinding
 import org.fossify.commons.databinding.ItemContactWithoutNumberGridBinding
 import org.fossify.commons.dialogs.ConfirmationDialog
@@ -49,6 +52,7 @@ class ContactsAdapter(
     private val showDeleteButton: Boolean = true,
     private val enableDrag: Boolean = false,
     private val allowLongClick: Boolean = true,
+    private val showListDetails: Boolean = false,
     itemClick: (Any) -> Unit,
     val profileIconClick: ((Any) -> Unit)? = null
 ) : MyRecyclerViewAdapter(activity, recyclerView, itemClick),
@@ -162,7 +166,8 @@ class ContactsAdapter(
     }
 
     override fun getItemViewType(position: Int): Int {
-        return viewType
+        val detailed = showListDetails && viewType != VIEW_TYPE_GRID && activity.config.contactListDetail != CONTACT_LIST_DETAIL_NONE
+        return if (detailed) VIEW_TYPE_LIST_DETAILED else viewType
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -420,6 +425,12 @@ class ContactsAdapter(
                 }
             }
 
+            itemContactDetail?.apply {
+                val detail = ContactListDetails.of(contact, activity.config.contactListDetail, activity.config.formatPhoneNumbers)
+                text = detail
+                beVisibleIf(detail.isNotEmpty())
+                setTextColor(textColor.adjustAlpha(DETAIL_ALPHA))
+            }
             if (enableDrag && textToHighlight.isEmpty()) {
                 dragHandleIcon.apply {
                     beVisibleIf(selectedKeys.isNotEmpty())
@@ -494,6 +505,7 @@ class ContactsAdapter(
             fun getByItemViewType(viewType: Int): Binding {
                 return when (viewType) {
                     VIEW_TYPE_GRID -> ItemContactGrid
+                    VIEW_TYPE_LIST_DETAILED -> ItemContactDetailed
                     else -> ItemContact
                 }
             }
@@ -513,6 +525,17 @@ class ContactsAdapter(
             }
         }
 
+        /** A list row with a second line (company, number or email) under the name. */
+        data object ItemContactDetailed : Binding {
+            override fun inflate(layoutInflater: LayoutInflater, viewGroup: ViewGroup, attachToRoot: Boolean): ItemViewBinding {
+                return ItemContactDetailedBindingAdapter(ItemContactWithNumberBinding.inflate(layoutInflater, viewGroup, attachToRoot))
+            }
+
+            override fun bind(view: View): ItemViewBinding {
+                return ItemContactDetailedBindingAdapter(ItemContactWithNumberBinding.bind(view))
+            }
+        }
+
         data object ItemContact : Binding {
             override fun inflate(layoutInflater: LayoutInflater, viewGroup: ViewGroup, attachToRoot: Boolean): ItemViewBinding {
                 return ItemContactBindingAdapter(ItemContactWithoutNumberBinding.inflate(layoutInflater, viewGroup, attachToRoot))
@@ -529,6 +552,17 @@ class ContactsAdapter(
         val itemContactImage: ImageView
         val itemContactFrame: ConstraintLayout
         val dragHandleIcon: ImageView
+        val itemContactDetail: TextView? get() = null
+    }
+
+    private class ItemContactDetailedBindingAdapter(val binding: ItemContactWithNumberBinding) : ItemViewBinding {
+        override val itemContactName = binding.itemContactName
+        override val itemContactImage = binding.itemContactImage
+        override val itemContactFrame = binding.itemContactFrame
+        override val dragHandleIcon = binding.dragHandleIcon
+        override val itemContactDetail: TextView = binding.itemContactNumber
+
+        override fun getRoot(): View = binding.root
     }
 
     private class ItemContactGridBindingAdapter(val binding: ItemContactWithoutNumberGridBinding) : ItemViewBinding {
@@ -547,5 +581,10 @@ class ContactsAdapter(
         override val dragHandleIcon = binding.dragHandleIcon
 
         override fun getRoot(): View = binding.root
+    }
+
+    private companion object {
+        const val VIEW_TYPE_LIST_DETAILED = 100
+        const val DETAIL_ALPHA = 0.7f
     }
 }
