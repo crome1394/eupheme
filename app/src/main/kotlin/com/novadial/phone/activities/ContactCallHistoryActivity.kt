@@ -1,6 +1,7 @@
 package com.novadial.phone.activities
 
-import com.novadial.phone.helpers.VideoCallApps
+import com.novadial.phone.helpers.ContactAppButtons
+import com.novadial.phone.helpers.ContactApps
 import android.app.Activity
 import android.content.ContentUris
 import android.content.ContentValues
@@ -134,8 +135,6 @@ class ContactCallHistoryActivity : SimpleActivity() {
         binding.totalCallDurationLabel.setTextColor(cardSecondaryTextColor)
         binding.totalCallDurationValue.setTextColor(cardTextColor)
 
-        binding.whatsappText.setTextColor(cardTextColor)
-        binding.telegramText.setTextColor(cardTextColor)
 
         binding.customRingtoneTitle.setTextColor(cardTextColor)
         binding.customRingtoneSubtitle.setTextColor(cardSecondaryTextColor)
@@ -170,6 +169,7 @@ class ContactCallHistoryActivity : SimpleActivity() {
         super.onResume()
         setupTopAppBar(binding.contactCallHistoryAppbar, NavigationIcon.Arrow)
         queryContactInfo()
+        loadContactApps()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -208,9 +208,7 @@ class ContactCallHistoryActivity : SimpleActivity() {
             }
 
             videoCallAction.setOnClickListener {
-                VideoCallApps.start(this@ContactCallHistoryActivity, contactId, seedCall.phoneNumber) {
-                    launchVideoCall()
-                }
+                ContactApps.startVideoCall(this@ContactCallHistoryActivity, videoOptions())
             }
 
             showFullHistoryButton.setOnClickListener {
@@ -218,14 +216,6 @@ class ContactCallHistoryActivity : SimpleActivity() {
                     putExtras(intent)
                     startActivity(this)
                 }
-            }
-
-            whatsappButton.setOnClickListener {
-                launchWhatsApp()
-            }
-
-            telegramButton.setOnClickListener {
-                launchTelegram()
             }
 
             customRingtoneRow.setOnClickListener {
@@ -242,23 +232,31 @@ class ContactCallHistoryActivity : SimpleActivity() {
         }
     }
 
-    private fun launchWhatsApp() {
-        val number = seedCall.phoneNumber.filter { it.isDigit() || it == '+' }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=$number"))
-        try {
-            startActivity(intent)
-        } catch (e: Exception) {
-            toast("WhatsApp is not installed")
-        }
-    }
+    private var contactApps: List<ContactApps.Entry> = emptyList()
 
-    private fun launchTelegram() {
-        val number = seedCall.phoneNumber.filter { it.isDigit() || it == '+' }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?phone=$number"))
-        try {
-            startActivity(intent)
-        } catch (e: Exception) {
-            toast("Telegram is not installed")
+    private fun videoOptions() = ContactApps.videoOptions(this, contactApps) { launchVideoCall() }
+
+    /** The caller's installed messaging apps, found by number, so unsaved numbers get them too. */
+    private fun loadContactApps() {
+        binding.socialAppsCard.beGone()
+        if (seedCall.isUnknownNumber) {
+            binding.videoCallAction.beVisibleIf(videoOptions().isNotEmpty())
+            return
+        }
+        ensureBackgroundThread {
+            val apps = try {
+                ContactApps.find(this, null, seedCall.phoneNumber)
+            } catch (e: Exception) {
+                emptyList()
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                contactApps = apps
+                val cardBgColor = if (config.novaAmoledBlack) Color.parseColor("#151515") else resources.getColor(R.color.nova_card, theme)
+                ContactAppButtons.fill(this, binding.socialAppsButtons, apps, cardBgColor.getContrastColor())
+                binding.socialAppsCard.beVisibleIf(apps.isNotEmpty())
+                binding.videoCallAction.beVisibleIf(videoOptions().isNotEmpty())
+            }
         }
     }
 
@@ -277,7 +275,6 @@ class ContactCallHistoryActivity : SimpleActivity() {
     private fun queryContactInfo() {
         if (seedCall.isUnknownNumber) {
             binding.contactSettingsCard.beGone()
-            binding.socialAppsCard.beGone()
             contactId = null
             contactName = null
             invalidateOptionsMenu()
@@ -317,7 +314,6 @@ class ContactCallHistoryActivity : SimpleActivity() {
 
                             runOnUiThread {
                                 binding.contactSettingsCard.beVisible()
-                                binding.socialAppsCard.beVisible()
                                 invalidateOptionsMenu()
                                 binding.contactName.text = name
                                 SimpleContactsHelper(this@ContactCallHistoryActivity).loadContactImage(photoUri, binding.contactImage, name)
@@ -327,8 +323,7 @@ class ContactCallHistoryActivity : SimpleActivity() {
                     } else {
                         runOnUiThread {
                             binding.contactSettingsCard.beGone()
-                            binding.socialAppsCard.beGone()
-                            contactId = null
+                                            contactId = null
                             contactName = null
                             invalidateOptionsMenu()
                         }
@@ -337,8 +332,7 @@ class ContactCallHistoryActivity : SimpleActivity() {
             } catch (e: Exception) {
                 runOnUiThread {
                     binding.contactSettingsCard.beGone()
-                    binding.socialAppsCard.beGone()
-                    contactId = null
+                            contactId = null
                     contactName = null
                     invalidateOptionsMenu()
                 }

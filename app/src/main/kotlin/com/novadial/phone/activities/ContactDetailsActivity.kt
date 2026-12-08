@@ -1,6 +1,7 @@
 package com.novadial.phone.activities
 
-import com.novadial.phone.helpers.VideoCallApps
+import com.novadial.phone.helpers.ContactAppButtons
+import com.novadial.phone.helpers.ContactApps
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -40,6 +41,7 @@ import org.fossify.commons.extensions.adjustForContrast
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
+import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.formatPhoneNumber
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getContrastColor
@@ -72,6 +74,7 @@ import java.io.ByteArrayOutputStream
 class ContactDetailsActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityContactDetailsBinding::inflate)
     private var contactId: Long = -1L
+    private var contactApps: List<ContactApps.Entry> = emptyList()
     private var rawContactId: Long = -1L
     // Account of the raw contact that edits are written to; empty means device storage.
     private var rawContactAccountName: String = ""
@@ -234,8 +237,6 @@ class ContactDetailsActivity : SimpleActivity() {
         binding.contactSettingsIcon.applyColorFilter(cardHeaderColor)
         binding.contactSettingsTitle.setTextColor(cardHeaderColor)
 
-        binding.whatsappText.setTextColor(cardTextColor)
-        binding.telegramText.setTextColor(cardTextColor)
 
         binding.editContactTitle.setTextColor(cardTextColor)
         binding.editContactSubtitle.setTextColor(cardSecondaryTextColor)
@@ -341,26 +342,7 @@ class ContactDetailsActivity : SimpleActivity() {
             }
 
             videoCallAction.setOnClickListener {
-                val primaryNumber = phoneNumbersList.firstOrNull()?.number ?: ""
-                if (primaryNumber.isNotEmpty()) {
-                    VideoCallApps.start(this@ContactDetailsActivity, contactId, primaryNumber) {
-                        launchVideoCall(primaryNumber)
-                    }
-                }
-            }
-
-            whatsappButton.setOnClickListener {
-                val primaryNumber = phoneNumbersList.firstOrNull()?.number ?: ""
-                if (primaryNumber.isNotEmpty()) {
-                    launchWhatsApp(primaryNumber)
-                }
-            }
-
-            telegramButton.setOnClickListener {
-                val primaryNumber = phoneNumbersList.firstOrNull()?.number ?: ""
-                if (primaryNumber.isNotEmpty()) {
-                    launchTelegram(primaryNumber)
-                }
+                ContactApps.startVideoCall(this@ContactDetailsActivity, videoOptions())
             }
 
             editContactRow.setOnClickListener {
@@ -572,9 +554,18 @@ class ContactDetailsActivity : SimpleActivity() {
                     }
                 }
 
+                val apps = try {
+                    ContactApps.find(this@ContactDetailsActivity, contactId, phoneNumbersList.firstOrNull()?.number)
+                } catch (e: Exception) {
+                    emptyList()
+                }
+
                 runOnUiThread {
                     // An older load finishing after a newer one started must not unlock the editor.
-                    if (generation == loadGeneration) bindUI()
+                    if (generation == loadGeneration) {
+                        contactApps = apps
+                        bindUI()
+                    }
                 }
             } catch (e: Exception) {
                 runOnUiThread {
@@ -588,6 +579,7 @@ class ContactDetailsActivity : SimpleActivity() {
     private fun bindUI() {
         isContactLoaded = true
         binding.progressIndicator.beGone()
+        bindContactApps()
         invalidateOptionsMenu()
 
         binding.contactName.text = if (contactName.isNotEmpty()) contactName else getString(R.string.unknown_caller)
@@ -1624,24 +1616,18 @@ class ContactDetailsActivity : SimpleActivity() {
         }
     }
 
-    private fun launchWhatsApp(phoneNumber: String) {
-        val number = phoneNumber.filter { it.isDigit() || it == '+' }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=$number"))
-        try {
-            startActivity(intent)
-        } catch (e: Exception) {
-            toast("WhatsApp is not installed")
-        }
+    private fun videoOptions(): List<ContactApps.VideoOption> {
+        val number = phoneNumbersList.firstOrNull()?.number.orEmpty()
+        return ContactApps.videoOptions(this, contactApps) { launchVideoCall(number) }
+            .filter { it.id != ContactApps.PHONE || number.isNotEmpty() }
     }
 
-    private fun launchTelegram(phoneNumber: String) {
-        val number = phoneNumber.filter { it.isDigit() || it == '+' }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?phone=$number"))
-        try {
-            startActivity(intent)
-        } catch (e: Exception) {
-            toast("Telegram is not installed")
-        }
+    /** The Social apps card lists the contact's installed apps; the video button shows when one can video call. */
+    private fun bindContactApps() {
+        val cardBgColor = if (config.novaAmoledBlack) Color.parseColor("#151515") else resources.getColor(R.color.nova_card, theme)
+        binding.socialAppsCard.beVisibleIf(contactApps.isNotEmpty())
+        ContactAppButtons.fill(this, binding.socialAppsButtons, contactApps, cardBgColor.getContrastColor())
+        binding.videoCallAction.beVisibleIf(videoOptions().isNotEmpty())
     }
 
     private fun launchVideoCall(phoneNumber: String) {

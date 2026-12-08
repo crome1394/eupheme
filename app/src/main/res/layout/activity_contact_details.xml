@@ -223,90 +223,26 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="Social Apps"
+                        android:text="@string/social_apps"
                         android:textColor="@color/color_accent"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <LinearLayout
+                <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="horizontal"
-                    android:gravity="center">
+                    android:layout_marginTop="12dp"
+                    android:fillViewport="true"
+                    android:scrollbars="none">
 
-                    <!-- WhatsApp Button -->
                     <LinearLayout
-                        android:id="@+id/whatsapp_button"
+                        android:id="@+id/social_apps_buttons"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:padding="8dp">
-
-                        <FrameLayout
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:background="@drawable/circle_whatsapp">
-
-                            <ImageView
-                                android:layout_width="28dp"
-                                android:layout_height="28dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_whatsapp" />
-                        </FrameLayout>
-
-                        <org.fossify.commons.views.MyTextView
-                            android:id="@+id/whatsapp_text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="WhatsApp"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <!-- Spacing -->
-                    <Space
-                        android:layout_width="48dp"
-                        android:layout_height="wrap_content" />
-
-                    <!-- Telegram Button -->
-                    <LinearLayout
-                        android:id="@+id/telegram_button"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:padding="8dp">
-
-                        <FrameLayout
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:background="@drawable/circle_telegram">
-
-                            <ImageView
-                                android:layout_width="28dp"
-                                android:layout_height="28dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_telegram" />
-                        </FrameLayout>
-
-                        <org.fossify.commons.views.MyTextView
-                            android:id="@+id/telegram_text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Telegram"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
+                        android:layout_gravity="center_horizontal"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
             </LinearLayout>
 
             <!-- Section 5: Contact Actions Card -->
