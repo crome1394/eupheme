@@ -14,6 +14,7 @@ import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_EMAIL
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_PHONE
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_COMPANY
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_NONE
+import com.novadial.phone.helpers.EditorFields
 import android.widget.Toast
 import android.graphics.Color
 import androidx.core.content.ContextCompat
@@ -135,6 +136,7 @@ class SettingsActivity : SimpleActivity() {
         setupStartNameWithSurname()
         setupShowContactsWithoutNumbers()
         setupContactListDetail()
+        setupEditorFields()
         setupCustomContactNameFormat()
         setupFormatPhoneNumbers()
         setupDefaultContactAccount()
@@ -601,6 +603,28 @@ class SettingsActivity : SimpleActivity() {
                 config.showFrequentContactsShortcuts = settingsFrequentContactsShortcuts.isChecked
                 FrequentContactsShortcutHelper.refresh(this@SettingsActivity)
             }
+        }
+    }
+
+    private fun setupEditorFields() {
+        val fields = EditorFields.ALL
+        fun summary() = getString(
+            R.string.editor_fields_shown, fields.count { it.first !in config.hiddenEditorFields }, fields.size
+        )
+        binding.settingsEditorFields.text = summary()
+        binding.settingsEditorFieldsHolder.setOnClickListener {
+            val checked = fields.map { it.first !in config.hiddenEditorFields }.toBooleanArray()
+            getAlertDialogBuilder()
+                .setTitle(R.string.editor_fields)
+                .setMultiChoiceItems(fields.map { getString(it.second) }.toTypedArray(), checked) { _, which, isChecked ->
+                    checked[which] = isChecked
+                }
+                .setPositiveButton(R.string.ok) { _, _ ->
+                    config.hiddenEditorFields = fields.filterIndexed { index, _ -> !checked[index] }.map { it.first }.toSet()
+                    binding.settingsEditorFields.text = summary()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         }
     }
 

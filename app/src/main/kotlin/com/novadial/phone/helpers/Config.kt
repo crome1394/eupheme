@@ -139,6 +139,10 @@ class Config(context: Context) : BaseConfig(context) {
     var contactListDetail: Int
         get() = prefs.getInt(CONTACT_LIST_DETAIL, CONTACT_LIST_DETAIL_NONE)
         set(detail) = prefs.edit().putInt(CONTACT_LIST_DETAIL, detail).apply()
+    // Contact editor: optional fields turned off (EditorFields keys).
+    var hiddenEditorFields: Set<String>
+        get() = prefs.getStringSet(HIDDEN_EDITOR_FIELDS, emptySet()) ?: emptySet()
+        set(fields) = prefs.edit().putStringSet(HIDDEN_EDITOR_FIELDS, fields).apply()
 
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)

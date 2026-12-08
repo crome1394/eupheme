@@ -55,6 +55,8 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import com.novadial.phone.helpers.ContactAppButtons
 import com.novadial.phone.helpers.ContactApps
+import android.widget.EditText
+import com.novadial.phone.helpers.EditorFields
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -94,7 +96,6 @@ import org.fossify.commons.extensions.adjustForContrast
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
-import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.formatPhoneNumber
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getContrastColor
@@ -1803,6 +1804,12 @@ class ContactDetailsActivity : SimpleActivity() {
                 dialogBinding.editNotes.setText(noteRow?.value.orEmpty())
             }
 
+            setupEditorFields(
+                dialogBinding, dialogAccentColor,
+                hasEmails = editEmailList.any { it.value.isNotBlank() },
+                hasWallpaper = !existingBg.isNullOrEmpty()
+            )
+
             dialogBinding.cancelEditButton.setOnClickListener {
                 editDialog?.dismiss()
                 if (contactId == -1L) {
@@ -2701,6 +2708,58 @@ class ContactDetailsActivity : SimpleActivity() {
         }
     }
 
+    /**
+     * Labels the editor's text fields and hides the optional ones turned off in Settings, unless
+     * they have something in them. "More fields" brings the hidden ones back for this edit.
+     */
+    private fun setupEditorFields(form: DialogEditContactBinding, accentColor: Int, hasEmails: Boolean, hasWallpaper: Boolean) {
+        val texts = listOf(
+            form.editFirstName, form.editMiddleName, form.editSurname, form.editNickname,
+            form.editCompany, form.editAddress, form.editNotes
+        )
+        texts.forEach { EditorFields.addLabel(it, accentColor) }
+
+        val hidden = config.hiddenEditorFields
+        val wallpaperColumn = form.editCallerBgPhoto.parent as View
+        val photoRow = wallpaperColumn.parent as ViewGroup
+        val wallpaperDivider = photoRow.getChildAt(photoRow.indexOfChild(wallpaperColumn) - 1)
+        val toggles = mutableListOf<(Boolean) -> Unit>()
+        fun field(key: String, hasValue: Boolean, show: (Boolean) -> Unit) {
+            if (EditorFields.isShown(key, hidden, hasValue)) return
+            show(false)
+            toggles.add(show)
+        }
+        fun text(key: String, edit: EditText) =
+            field(key, edit.text.isNotBlank()) { EditorFields.setFieldVisible(edit, it) }
+        text(EditorFields.MIDDLE_NAME, form.editMiddleName)
+        text(EditorFields.NICKNAME, form.editNickname)
+        text(EditorFields.COMPANY, form.editCompany)
+        field(EditorFields.EMAIL, hasEmails) {
+            (form.emailsHeader.parent as View).beVisibleIf(it)
+            form.editEmailsContainer.beVisibleIf(it)
+        }
+        text(EditorFields.ADDRESS, form.editAddress)
+        text(EditorFields.NOTES, form.editNotes)
+        field(EditorFields.CALL_WALLPAPER, hasWallpaper) {
+            wallpaperColumn.beVisibleIf(it)
+            wallpaperDivider?.beVisibleIf(it)
+        }
+        if (toggles.isEmpty()) return
+
+        val notesParent = form.editNotes.parent as ViewGroup
+        val padding = (resources.displayMetrics.density * MORE_FIELDS_PADDING_DP).toInt()
+        notesParent.addView(TextView(this).apply {
+            text = getString(R.string.more_fields)
+            setTextColor(accentColor)
+            textSize = MORE_FIELDS_SP
+            setPadding(0, padding, 0, padding)
+            setOnClickListener {
+                toggles.forEach { show -> show(true) }
+                beGone()
+            }
+        }, notesParent.indexOfChild(form.editNotes) + 1)
+    }
+
     private fun startPickCallerBgIntent() {
         hideKeyboard()
         val openDocIntent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -2788,6 +2847,8 @@ class ContactDetailsActivity : SimpleActivity() {
     }
 
     companion object {
+        private const val MORE_FIELDS_PADDING_DP = 12
+        private const val MORE_FIELDS_SP = 14f
         // Load and save must agree on which raw contact is "first" (the one edits are written to).
         private const val RAW_CONTACTS_ORDER = "${ContactsContract.RawContacts._ID} ASC"
         const val EXTRA_CONTACT_ID = "contact_id"
