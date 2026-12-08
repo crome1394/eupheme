@@ -148,9 +148,21 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(SPAM_WARNINGS, false)
         set(on) = prefs.edit().putBoolean(SPAM_WARNINGS, on).apply()
 
+    // The key is kept encrypted in SecretStore, not here; a copy saved here by an earlier version moves there.
+    private val appContext = context.applicationContext
+
     var ftcApiKey: String
-        get() = prefs.getString(FTC_API_KEY, "").orEmpty()
-        set(key) = prefs.edit().putString(FTC_API_KEY, key).apply()
+        get() {
+            prefs.getString(FTC_API_KEY, null)?.let { plain ->
+                SecretStore.put(appContext, FTC_API_KEY, plain)
+                prefs.edit().remove(FTC_API_KEY).apply()
+            }
+            return SecretStore.get(appContext, FTC_API_KEY)
+        }
+        set(key) {
+            prefs.edit().remove(FTC_API_KEY).apply()
+            SecretStore.put(appContext, FTC_API_KEY, key)
+        }
 
     var spamListUpdatedAt: Long
         get() = prefs.getLong(SPAM_LIST_UPDATED_AT, 0L)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: the encrypted secrets and the downloadable spam list stay out of backups. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="secrets.xml" />
+    <exclude domain="database" path="spam_reports.db" />
+</full-backup-content>

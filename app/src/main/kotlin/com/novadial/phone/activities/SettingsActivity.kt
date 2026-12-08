@@ -60,6 +60,7 @@ import org.fossify.commons.dialogs.ConfirmationDialog
 class SettingsActivity : SimpleActivity() {
     companion object {
         private const val SPAM_DIALOG_PADDING_DP = 20
+        private const val KEY_SHOWN_CHARS = 4
         private const val FTC_KEY_SIGNUP_URL = "https://api.data.gov/signup/"
         private const val CALL_HISTORY_FILE_TYPE = "application/json"
         private val IMPORT_CALL_HISTORY_FILE_TYPES = buildList {
@@ -501,12 +502,18 @@ class SettingsActivity : SimpleActivity() {
             setTextColor(textColor)
             isChecked = config.spamWarnings
         }
+        // A saved key is never shown: only its last characters, and a blank field keeps it.
+        val savedKey = config.ftcApiKey
         val key = android.widget.EditText(this).apply {
-            hint = getString(R.string.ftc_api_key)
-            setText(config.ftcApiKey)
+            hint = if (savedKey.isEmpty()) {
+                getString(R.string.ftc_api_key)
+            } else {
+                getString(R.string.ftc_api_key_saved, savedKey.takeLast(KEY_SHOWN_CHARS))
+            }
             setSingleLine()
             setTextColor(textColor)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
         }
         val getKey = android.widget.TextView(this).apply {
             text = getString(R.string.ftc_api_key_get)
@@ -521,8 +528,9 @@ class SettingsActivity : SimpleActivity() {
         }
         fun save(): Boolean {
             config.spamWarnings = enable.isChecked
-            config.ftcApiKey = key.text.toString().trim()
+            key.text.toString().trim().takeIf { it.isNotEmpty() }?.let { config.ftcApiKey = it }
             if (!config.spamWarnings) {
+                config.ftcApiKey = ""
                 ensureBackgroundThread { SpamReports.get(this).clear() }
                 config.spamListUpdatedAt = 0L
                 config.spamListLastResult = ""

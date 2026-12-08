@@ -16,7 +16,7 @@ import java.time.LocalDate
  * Downloads the FTC's Do Not Call reports (numbers people reported for unwanted calls) into
  * [SpamReports]. The FTC API pages 50 reports at a time and a free api.data.gov key allows about
  * 1,000 requests an hour, so a run stops after [REQUEST_BUDGET] requests and the next goes on
- * from there. Only the key and the dates asked for are sent.
+ * from there. Only the key and the dates asked for are sent, over HTTPS; the key is never logged.
  */
 object FtcReports {
     private const val ENDPOINT = "https://api.ftc.gov/v0/dnc-complaints"
@@ -67,8 +67,8 @@ object FtcReports {
     private class HttpError(val code: Int) : IOException("HTTP $code")
 
     private fun fetchPage(apiKey: String, day: LocalDate, offset: Int): List<String> {
+        // The key goes in a header, not the address, which servers and proxies tend to log.
         val query = listOf(
-            "api_key" to apiKey,
             "created_date" to "\"$day\"",
             "items_per_page" to PAGE_SIZE.toString(),
             "offset" to offset.toString(),
@@ -76,6 +76,7 @@ object FtcReports {
         ).joinToString("&") { (name, value) -> "$name=${URLEncoder.encode(value, "UTF-8")}" }
         val connection = URL("$ENDPOINT?$query").openConnection() as HttpURLConnection
         try {
+            connection.setRequestProperty("X-Api-Key", apiKey)
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
             if (connection.responseCode != HttpURLConnection.HTTP_OK) throw HttpError(connection.responseCode)
