@@ -1,5 +1,10 @@
 package com.novadial.phone.activities
 
+import com.google.android.material.shape.MaterialShapeDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ColorDrawable
+import android.graphics.Rect
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ViewCompat
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
@@ -74,6 +79,8 @@ import com.novadial.phone.helpers.ContactsCache
 import com.novadial.phone.models.Events
 import org.greenrobot.eventbus.EventBus
 import java.io.ByteArrayOutputStream
+
+private const val DIALOG_CORNER_RADIUS_DP = 28f
 
 class ContactDetailsActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityContactDetailsBinding::inflate)
@@ -1103,9 +1110,7 @@ class ContactDetailsActivity : SimpleActivity() {
                     alertDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { dialogBinding.cancelEditButton.performClick() }
                     // Shrink above the keyboard, and never drop typed changes on a back swipe or stray tap.
                     keepAboveKeyboard(alertDialog)
-                    // One colour for the whole dialog: the form paints its own background, and the
-                    // button bar showed the dialog's different one as a separate block.
-                    alertDialog.window?.decorView?.background?.mutate()?.setTint(dialogBgColor)
+                    fitBackgroundToContent(alertDialog, dialogBgColor)
                     alertDialog.setCanceledOnTouchOutside(false)
                     var openedState = ""
                     dialogBinding.root.post { openedState = editDialogState(dialogBinding.root) }
@@ -1144,6 +1149,27 @@ class ContactDetailsActivity : SimpleActivity() {
                 decor.post { window.setLayout(window.attributes.width, WindowManager.LayoutParams.WRAP_CONTENT) }
             }
             keyboardShown = shown
+        }
+    }
+
+    /**
+     * Draws the dialog's rounded box behind its content only, in the form's colour. The dialog's
+     * own background filled its whole window, which with the keyboard up can reach below the
+     * buttons, so it showed as empty space there, and in a different grey from the form.
+     */
+    private fun fitBackgroundToContent(dialog: AlertDialog, color: Int) {
+        val window = dialog.window ?: return
+        val dialogBackground = window.decorView.background ?: return
+        val insets = Rect().also { dialogBackground.getPadding(it) }
+        val shape = (dialogBackground as? InsetDrawable)?.drawable as? MaterialShapeDrawable
+        val radius = shape?.topLeftCornerResolvedSize ?: (DIALOG_CORNER_RADIUS_DP * resources.displayMetrics.density)
+        window.setBackgroundDrawable(InsetDrawable(ColorDrawable(Color.TRANSPARENT), insets.left, insets.top, insets.right, insets.bottom))
+        dialog.findViewById<View>(androidx.appcompat.R.id.parentPanel)?.apply {
+            background = GradientDrawable().apply {
+                setColor(color)
+                cornerRadius = radius
+            }
+            clipToOutline = true // the form's own square background would cover the round corners
         }
     }
 
