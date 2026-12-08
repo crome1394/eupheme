@@ -96,5 +96,18 @@
                 android:paddingBottom="@dimen/medium_margin"
                 android:text="@string/descending" />
         </RadioGroup>
+
+        <include
+            android:id="@+id/group_by_company_divider"
+            layout="@layout/divider" />
+
+        <org.fossify.commons.views.MyAppCompatCheckbox
+            android:id="@+id/sorting_dialog_group_by_company"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/medium_margin"
+            android:paddingTop="@dimen/medium_margin"
+            android:paddingBottom="@dimen/medium_margin"
+            android:text="@string/group_by_company" />
     </LinearLayout>
 </ScrollView>

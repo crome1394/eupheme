@@ -32,6 +32,10 @@ class ChangeSortingDialog(val activity: BaseSimpleActivity, private val showCust
 
         setupSortRadio()
         setupOrderRadio()
+        // Favorites has its own custom order, so grouping is offered for the Contacts tab only.
+        binding.sortingDialogGroupByCompany.isChecked = config.groupByCompany
+        binding.sortingDialogGroupByCompany.beGoneIf(showCustomSorting)
+        binding.groupByCompanyDivider.beGoneIf(showCustomSorting)
     }
 
     private fun setupSortRadio() {
@@ -91,6 +95,10 @@ class ChangeSortingDialog(val activity: BaseSimpleActivity, private val showCust
             }
         } else {
             config.sorting = sorting
+        }
+
+        if (!showCustomSorting) {
+            config.groupByCompany = binding.sortingDialogGroupByCompany.isChecked
         }
 
         callback()
