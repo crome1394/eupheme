@@ -327,4 +327,5 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="detail_relationships">Relationships</string>
     <string name="detail_internet_call">Internet call</string>
     <string name="detail_apps">Apps</string>
+    <string name="open_in_app">Open in app</string>
 </resources>
