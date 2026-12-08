@@ -305,4 +305,20 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="call_recording_unavailable">This recording can\'t be played. The file may be missing or damaged.</string>
     <string name="caller_verified">✓ Verified number</string>
     <string name="caller_failed_verification">⚠ Number failed verification: possibly spoofed</string>
+    <string name="caller_reported_spam">⚠ Reported as spam to the FTC %1$d times, last on %2$s</string>
+    <string name="recents_reported_spam">⚠ Reported as spam (%d)</string>
+    <string name="spam_warnings">Spam warnings</string>
+    <string name="spam_warnings_off">Off</string>
+    <string name="spam_warnings_status">On · %1$s numbers from %2$d days · updated %3$s</string>
+    <string name="spam_warnings_waiting">On · waiting for the first download</string>
+    <string name="spam_warnings_explain">Warns about calls from numbers people reported to the FTC for unwanted calls (US numbers, last 30 days). The phone downloads the reports once a day and checks numbers on the phone itself: no number you call or receive is sent anywhere. Saved contacts are never flagged. Reports are not verified, and scammers sometimes use real people\'s numbers.</string>
+    <string name="spam_warnings_enable">Show spam warnings</string>
+    <string name="ftc_api_key">api.data.gov key</string>
+    <string name="ftc_api_key_get">Get a free key</string>
+    <string name="spam_update_now">Update now</string>
+    <string name="spam_needs_key">Enter a key first</string>
+    <string name="spam_update_started">Updating; the first download can take a few hours</string>
+    <string name="spam_result_bad_key">The key was refused: check it at api.data.gov</string>
+    <string name="spam_result_rate_limited">The hourly limit was reached: carrying on in an hour</string>
+    <string name="spam_result_network_error">Last update failed: no connection</string>
 </resources>
