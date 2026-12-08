@@ -76,6 +76,15 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     }
 
     override fun setupColors(textColor: Int, primaryColor: Int, properPrimaryColor: Int) {
+        binding.fragmentSwipeRefresh.apply {
+            isEnabled = true
+            setColorSchemeColors(properPrimaryColor)
+            setOnRefreshListener {
+                (activity as? MainActivity)?.syncContacts()
+                // The request returns at once; the list refreshes itself when the synced contacts arrive.
+                postDelayed({ isRefreshing = false }, SYNC_SPINNER_MS)
+            }
+        }
         binding.apply {
             (fragmentList.adapter as? MyRecyclerViewAdapter)?.updateTextColor(textColor)
             fragmentPlaceholder.setTextColor(textColor)
@@ -194,5 +203,9 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
                 }
             }
         }
+    }
+
+    private companion object {
+        const val SYNC_SPINNER_MS = 1500L
     }
 }

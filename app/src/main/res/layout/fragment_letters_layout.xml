@@ -35,15 +35,23 @@
             android:textSize="@dimen/bigger_text_size"
             android:visibility="gone" />
 
-        <org.fossify.commons.views.MyRecyclerView
-            android:id="@+id/fragment_list"
+        <!-- Pull down to ask the contacts accounts to sync (Contacts tab only). -->
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/fragment_swipe_refresh"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:layoutAnimation="@anim/layout_animation"
-            android:paddingBottom="@dimen/recyclerview_fab_padding"
-            android:scrollbars="none"
-            app:layoutManager="org.fossify.commons.views.MyLinearLayoutManager" />
+            android:enabled="false">
+
+            <org.fossify.commons.views.MyRecyclerView
+                android:id="@+id/fragment_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:layoutAnimation="@anim/layout_animation"
+                android:paddingBottom="@dimen/recyclerview_fab_padding"
+                android:scrollbars="none"
+                app:layoutManager="org.fossify.commons.views.MyLinearLayoutManager" />
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
         <com.reddit.indicatorfastscroll.FastScrollerView
             android:id="@+id/letter_fastscroller"
