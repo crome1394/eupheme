@@ -20,6 +20,11 @@ import android.provider.ContactsContract.CommonDataKinds.Nickname
 import android.provider.ContactsContract.CommonDataKinds.Email
 import com.novadial.phone.helpers.VideoCallApps
 import com.novadial.phone.helpers.StarredGroups
+import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
+import androidx.activity.addCallback
+import android.widget.TextView
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -1387,9 +1392,40 @@ class ContactDetailsActivity : SimpleActivity() {
             getAlertDialogBuilder().apply {
                 setupDialogStuff(dialogBinding.root, this) { alertDialog ->
                     editDialog = alertDialog
+                    // Shrink above the keyboard, and never drop typed changes on a back swipe or stray tap.
+                    alertDialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                    alertDialog.setCanceledOnTouchOutside(false)
+                    var openedState = ""
+                    dialogBinding.root.post { openedState = editDialogState(dialogBinding.root) }
+                    alertDialog.onBackPressedDispatcher.addCallback(alertDialog) {
+                        if (editDialogState(dialogBinding.root) == openedState) {
+                            dialogBinding.cancelEditButton.performClick()
+                        } else {
+                            ConfirmationAdvancedDialog(
+                                this@ContactDetailsActivity,
+                                messageId = org.fossify.commons.R.string.save_before_closing,
+                                positive = org.fossify.commons.R.string.save,
+                                negative = org.fossify.commons.R.string.discard
+                            ) { save ->
+                                if (save) dialogBinding.saveContactButton.performClick() else dialogBinding.cancelEditButton.performClick()
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
+
+    /** Everything the edit dialog shows, to tell whether anything was changed before closing it. */
+    private fun editDialogState(root: View): String {
+        val parts = ArrayList<String>()
+        fun walk(view: View) {
+            if (view is TextView) parts.add(view.text.toString())
+            if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
+        }
+        walk(root)
+        parts.add("$selectedPhotoUri|$isPhotoRemoved|$selectedCallerBgUri")
+        return parts.joinToString("\u0000")
     }
 
     private fun showLocalSaveBlockedDialog(cloudAccountName: String) {
