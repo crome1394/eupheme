@@ -1,7 +1,6 @@
 package com.novadial.phone.helpers
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ContactAppsTest {
@@ -17,10 +16,11 @@ class ContactAppsTest {
     }
 
     @Test
-    fun `Meet prefers a Gmail address`() {
-        assertEquals("a@gmail.com", ContactApps.preferredMeetEmail(listOf("w@work.example", " a@gmail.com ")))
-        assertEquals("b@GoogleMail.com", ContactApps.preferredMeetEmail(listOf("b@GoogleMail.com")))
-        assertEquals("w@work.example", ContactApps.preferredMeetEmail(listOf("w@work.example")))
-        assertNull(ContactApps.preferredMeetEmail(emptyList()))
+    fun `Meet offers Gmail addresses before others`() {
+        assertEquals(
+            listOf("a@gmail.com", "b@GoogleMail.com", "w@work.example"),
+            ContactApps.meetEmailOrder(listOf("w@work.example", " a@gmail.com ", "b@GoogleMail.com", " "))
+        )
+        assertEquals(emptyList<String>(), ContactApps.meetEmailOrder(emptyList()))
     }
 }

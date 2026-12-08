@@ -14,9 +14,13 @@ object ContactAppButtons {
             button.socialAppIcon.setImageDrawable(app.icon)
             button.socialAppLabel.text = app.label
             button.socialAppLabel.setTextColor(textColor)
-            val action = app.chat ?: app.video ?: continue
+            if (app.chat == null && app.videos.isEmpty()) continue
             button.root.contentDescription = if (app.chat == null) activity.getString(R.string.social_app_video, app.label) else app.label
-            button.root.setOnClickListener { ContactApps.launch(activity, action) }
+            button.root.setOnClickListener {
+                val chat = app.chat
+                // Video-only apps such as Meet: call, asking which number or email when there are several.
+                if (chat != null) ContactApps.launch(activity, chat) else ContactApps.choose(activity, ContactApps.videoOptionsFor(activity, app))
+            }
             row.addView(button.root)
         }
     }

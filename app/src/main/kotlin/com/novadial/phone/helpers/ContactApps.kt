@@ -37,13 +37,18 @@ object ContactApps {
     const val ASK = "ask"
 
     /** One app for one contact: [chat] opens a conversation, [video] starts a video call. */
-    class Entry(val packageName: String, val label: String, val icon: Drawable?, val chat: Intent?, val video: Intent?)
+    class Entry(val packageName: String, val label: String, val icon: Drawable?, val chat: Intent?, val videos: List<VideoTarget>) {
+        val video: Intent? get() = videos.firstOrNull()?.intent
+    }
+
+    /** One way to video call: [address] is the number or email it uses, when the app takes several. */
+    class VideoTarget(val address: String?, val intent: Intent)
 
     /** Apps opened with the contact's phone number (or, for Meet, an email address). */
     private class Known(
         val packageName: String,
         val chat: ((String) -> Uri)? = null,
-        val video: ((number: String?, email: String?) -> Intent?)? = null
+        val video: ((numbers: List<String>, emails: List<String>) -> List<VideoTarget>)? = null
     )
 
     private const val MEET = "com.google.android.apps.tachyon"
@@ -55,13 +60,11 @@ object ContactApps {
         Known("org.telegram.messenger", chat = { Uri.parse("tg://resolve?phone=${it.trimStart('+')}") }),
         Known("org.thoughtcrime.securesms", chat = { Uri.parse("sgnl://signal.me/#p/$it") }),
         Known("com.viber.voip", chat = { Uri.parse("viber://chat?number=${Uri.encode(it)}") }),
-        Known(MEET, video = { number, email ->
-            val uri = when {
-                email != null -> Uri.fromParts("mailto", email, null)
-                number != null -> Uri.fromParts("tel", number, null)
-                else -> null
-            }
-            uri?.let { Intent(MEET_CALL, it) }
+        // Meet calls only the numbers and Google accounts registered for Meet calling, and there's no
+        // way to ask which, so each number and email is offered (numbers first, then Gmail).
+        Known(MEET, video = { numbers, emails ->
+            numbers.map { VideoTarget(it, Intent(MEET_CALL, Uri.fromParts("tel", it, null))) } +
+                meetEmailOrder(emails).map { VideoTarget(it, Intent(MEET_CALL, Uri.fromParts("mailto", it, null))) }
         })
     )
 
@@ -83,34 +86,36 @@ object ContactApps {
         if (numbers.isEmpty() && !fallbackNumber.isNullOrBlank()) numbers += fallbackNumber
 
         val chats = LinkedHashMap<String, Intent>()
-        val videos = LinkedHashMap<String, Intent>()
+        val videos = LinkedHashMap<String, List<VideoTarget>>()
         for ((dataId, mime, accountType) in rows) {
             val intent = Intent(Intent.ACTION_VIEW).setDataAndType(ContentUris.withAppendedId(Data.CONTENT_URI, dataId), mime)
             val pkg = appForEntry(context, intent, accountType) ?: continue
             intent.setPackage(pkg)
             when (kindOf(mime)) {
-                Kind.VIDEO -> videos.putIfAbsent(pkg, intent)
+                Kind.VIDEO -> videos.putIfAbsent(pkg, listOf(VideoTarget(null, intent)))
                 Kind.CHAT -> chats.putIfAbsent(pkg, intent)
                 Kind.VOICE -> Unit
             }
         }
 
-        val number = numbers.firstOrNull()?.filter { it.isDigit() || it == '+' }?.takeIf { it.isNotEmpty() }
-        val email = preferredMeetEmail(emails)
+        val cleanNumbers = numbers.map { n -> n.filter { it.isDigit() || it == '+' } }.filter { it.isNotEmpty() }.distinct()
+        val number = cleanNumbers.firstOrNull()
         for (known in KNOWN) {
             if (!isInstalled(context, known.packageName)) continue
             if (known.packageName !in chats && number != null) {
                 known.chat?.invoke(number)?.let { chats[known.packageName] = Intent(Intent.ACTION_VIEW, it).setPackage(known.packageName) }
             }
             if (known.packageName !in videos) {
-                known.video?.invoke(number, email)?.setPackage(known.packageName)
-                    ?.takeIf { it.resolveActivity(context.packageManager) != null }
+                known.video?.invoke(cleanNumbers, emails.map { it.trim() }.filter { it.isNotEmpty() }.distinct())
+                    ?.onEach { it.intent.setPackage(known.packageName) }
+                    ?.filter { it.intent.resolveActivity(context.packageManager) != null }
+                    ?.takeIf { it.isNotEmpty() }
                     ?.let { videos[known.packageName] = it }
             }
         }
 
         return (chats.keys + videos.keys).distinct().map { pkg ->
-            Entry(pkg, appLabel(context, pkg), appIcon(context, pkg), chats[pkg], videos[pkg])
+            Entry(pkg, appLabel(context, pkg), appIcon(context, pkg), chats[pkg], videos[pkg].orEmpty())
         }
     }
 
@@ -128,9 +133,11 @@ object ContactApps {
     }
 
     /** Meet reaches Google accounts by email: a Gmail address is surely one, so it goes first. */
-    fun preferredMeetEmail(emails: List<String>): String? =
-        emails.firstOrNull { it.trim().lowercase().endsWith("@gmail.com") || it.trim().lowercase().endsWith("@googlemail.com") }
-            ?.trim() ?: emails.firstOrNull()?.trim()
+    fun meetEmailOrder(emails: List<String>): List<String> {
+        val trimmed = emails.map { it.trim() }.filter { it.isNotEmpty() }
+        val (gmail, other) = trimmed.partition { it.lowercase().endsWith("@gmail.com") || it.lowercase().endsWith("@googlemail.com") }
+        return gmail + other
+    }
 
     internal enum class Kind { CHAT, VOICE, VIDEO }
 
@@ -159,9 +166,7 @@ object ContactApps {
     class VideoOption(val id: String, val label: String, val start: () -> Unit)
 
     fun videoOptions(activity: Activity, entries: List<Entry>, carrierVideoCall: () -> Unit): List<VideoOption> {
-        val options = entries.filter { it.video != null }.map { entry ->
-            VideoOption(entry.packageName, entry.label) { launch(activity, entry.video!!) }
-        }
+        val options = entries.flatMap { entry -> videoOptionsFor(activity, entry) }
         return if (carrierVideoSupported(activity)) {
             options + VideoOption(PHONE, activity.getString(R.string.video_call_carrier), carrierVideoCall)
         } else {
@@ -169,12 +174,22 @@ object ContactApps {
         }
     }
 
+    /** An app's video options, one per address when it takes several ("Meet · +1 555..."). */
+    fun videoOptionsFor(activity: Activity, entry: Entry): List<VideoOption> = entry.videos.map { target ->
+        val label = if (entry.videos.size > 1 && target.address != null) "${entry.label} · ${target.address}" else entry.label
+        VideoOption(entry.packageName, label) { launch(activity, target.intent) }
+    }
+
     /** Starts a video call in the app chosen in Settings, or asks when there's a choice to make. */
     fun startVideoCall(activity: Activity, options: List<VideoOption>) {
-        val chosen = options.firstOrNull { it.id == activity.config.videoCallApp }
+        val chosen = options.filter { it.id == activity.config.videoCallApp }
+        choose(activity, chosen.ifEmpty { options })
+    }
+
+    /** Starts the only option, or asks which. */
+    fun choose(activity: Activity, options: List<VideoOption>) {
         when {
             options.isEmpty() -> activity.toast(R.string.no_video_call_app)
-            chosen != null -> chosen.start()
             options.size == 1 -> options.first().start()
             else -> {
                 val items = ArrayList(options.mapIndexed { index, option -> RadioItem(index, option.label) })
