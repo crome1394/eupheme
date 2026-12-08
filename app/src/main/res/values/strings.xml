@@ -354,4 +354,9 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="call_wallpaper">Call wallpaper</string>
     <string name="field_nickname">Nickname</string>
     <string name="field_postal_address">Postal address</string>
+    <string name="address_street">Street</string>
+    <string name="address_city">City</string>
+    <string name="address_region">State / Region</string>
+    <string name="address_postcode">ZIP / Postcode</string>
+    <string name="address_country">Country</string>
 </resources>

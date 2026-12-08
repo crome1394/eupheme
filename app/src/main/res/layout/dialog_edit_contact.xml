@@ -251,8 +251,44 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="Postal address"
-            android:inputType="textPostalAddress"
+            android:hint="@string/address_street"
+            android:inputType="textPostalAddress|textMultiLine"
+            android:textSize="15sp" />
+
+        <org.fossify.commons.views.MyEditText
+            android:id="@+id/edit_address_city"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/address_city"
+            android:inputType="textPostalAddress|textCapWords"
+            android:textSize="15sp" />
+
+        <org.fossify.commons.views.MyEditText
+            android:id="@+id/edit_address_region"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/address_region"
+            android:inputType="textPostalAddress|textCapCharacters"
+            android:textSize="15sp" />
+
+        <org.fossify.commons.views.MyEditText
+            android:id="@+id/edit_address_postcode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/address_postcode"
+            android:inputType="textPostalAddress|textCapCharacters"
+            android:textSize="15sp" />
+
+        <org.fossify.commons.views.MyEditText
+            android:id="@+id/edit_address_country"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/address_country"
+            android:inputType="textPostalAddress|textCapWords"
             android:textSize="15sp" />
 
         <org.fossify.commons.views.MyEditText

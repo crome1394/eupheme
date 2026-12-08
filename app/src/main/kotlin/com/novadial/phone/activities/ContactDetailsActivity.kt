@@ -8,6 +8,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import java.time.LocalDate
+import com.novadial.phone.helpers.PostalParts
 import android.widget.TextView
 import android.graphics.Typeface
 import android.content.pm.PackageManager
@@ -164,6 +165,7 @@ class ContactDetailsActivity : SimpleActivity() {
     private var companyRow: DetailRow? = null
     private var companyHasTitle = false
     private var addressRow: DetailRow? = null
+    private var addressParts = PostalParts()
     private var noteRow: DetailRow? = null
 
     /** An email row in the editor; [dataIds] is empty for one being added. */
@@ -783,6 +785,7 @@ class ContactDetailsActivity : SimpleActivity() {
         emailRows = DetailEdits.group(found.getValue(Email.CONTENT_ITEM_TYPE))
         nicknameRow = DetailEdits.group(found.getValue(Nickname.CONTENT_ITEM_TYPE)).firstOrNull()
         addressRow = DetailEdits.group(found.getValue(StructuredPostal.CONTENT_ITEM_TYPE)).firstOrNull()
+        addressParts = addressRow?.dataIds?.firstOrNull()?.let(::loadAddressParts) ?: PostalParts()
         noteRow = DetailEdits.group(found.getValue(Note.CONTENT_ITEM_TYPE)).firstOrNull()
         // A job title can be saved without a company; that row is the one a typed company goes into.
         val orgRows = found.getValue(Organization.CONTENT_ITEM_TYPE)
@@ -1291,6 +1294,19 @@ class ContactDetailsActivity : SimpleActivity() {
         }
     }
 
+    /** An address's parts; one saved as a single line (no parts) comes back as the street. */
+    private fun loadAddressParts(dataId: Long): PostalParts? {
+        val projection = arrayOf(
+            StructuredPostal.FORMATTED_ADDRESS, StructuredPostal.STREET, StructuredPostal.CITY,
+            StructuredPostal.REGION, StructuredPostal.POSTCODE, StructuredPostal.COUNTRY
+        )
+        return contentResolver.query(Data.CONTENT_URI, projection, "${Data._ID} = ?", arrayOf(dataId.toString()), null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            val v = (0..5).map { cursor.getString(it).orEmpty() }
+            PostalParts(v[1], v[2], v[3], v[4], v[5]).takeUnless { it.isBlank() } ?: PostalParts(street = v[0])
+        }
+    }
+
     private fun sendEmailTo(address: String) {
         try {
             startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", address, null)))
@@ -1319,21 +1335,57 @@ class ContactDetailsActivity : SimpleActivity() {
         }
     }
 
-    private fun addDetailOps(ops: ArrayList<ContentProviderOperation>, rawId: Long, mimeType: String, plan: List<DetailEdits.Op>) {
+    /**
+     * Saves the address as its parts, which DAVx5 syncs as the card's street, city, region, postcode
+     * and country. The single-line address is left empty for the provider to rebuild from them.
+     */
+    private fun addAddressOps(ops: ArrayList<ContentProviderOperation>, rawId: Long, address: PostalParts) {
+        if (address == addressParts.trimmed()) return
+        val existing = addressRow?.dataIds.orEmpty()
+        when {
+            address.isBlank() -> existing.forEach { id ->
+                ops.add(ContentProviderOperation.newDelete(Data.CONTENT_URI).withSelection("${Data._ID} = ?", arrayOf(id.toString())).build())
+            }
+            existing.isNotEmpty() -> existing.forEach { id ->
+                ops.add(
+                    ContentProviderOperation.newUpdate(Data.CONTENT_URI)
+                        .withSelection("${Data._ID} = ?", arrayOf(id.toString()))
+                        .withAddress(address)
+                        .build()
+                )
+            }
+            else -> ops.add(
+                ContentProviderOperation.newInsert(Data.CONTENT_URI)
+                    .withValue(Data.RAW_CONTACT_ID, rawId)
+                    .withValue(Data.MIMETYPE, StructuredPostal.CONTENT_ITEM_TYPE)
+                    .withAddress(address)
+                    .withValue(StructuredPostal.TYPE, StructuredPostal.TYPE_HOME)
+                    .build()
+            )
+        }
+    }
+
+    private fun ContentProviderOperation.Builder.withAddress(address: PostalParts) = apply {
+        withValue(StructuredPostal.FORMATTED_ADDRESS, null)
+        withValue(StructuredPostal.STREET, address.street.ifEmpty { null })
+        withValue(StructuredPostal.CITY, address.city.ifEmpty { null })
+        withValue(StructuredPostal.REGION, address.region.ifEmpty { null })
+        withValue(StructuredPostal.POSTCODE, address.postcode.ifEmpty { null })
+        withValue(StructuredPostal.COUNTRY, address.country.ifEmpty { null })
+    }
+
+    private fun addDetailOps(
+        ops: ArrayList<ContentProviderOperation>,
+        rawId: Long,
+        mimeType: String,
+        plan: List<DetailEdits.Op>
+    ) {
         val hasType = mimeType != Note.CONTENT_ITEM_TYPE
         fun ContentProviderOperation.Builder.withDetail(value: String, type: Int, label: String) = apply {
             withValue(Data.DATA1, value)
             if (hasType) {
                 withValue(Data.DATA2, type)
                 withValue(Data.DATA3, if (type == 0) label else null)
-            }
-            if (mimeType == StructuredPostal.CONTENT_ITEM_TYPE) {
-                // The address is edited as one line: clear the parts so the provider rebuilds them
-                // from it instead of keeping the old street and city.
-                listOf(
-                    StructuredPostal.STREET, StructuredPostal.POBOX, StructuredPostal.NEIGHBORHOOD,
-                    StructuredPostal.CITY, StructuredPostal.REGION, StructuredPostal.POSTCODE, StructuredPostal.COUNTRY
-                ).forEach { withValue(it, null) }
             }
         }
         for (op in plan) {
@@ -1604,6 +1656,10 @@ class ContactDetailsActivity : SimpleActivity() {
                 dialogBinding.editNickname,
                 dialogBinding.editCompany,
                 dialogBinding.editAddress,
+                dialogBinding.editAddressCity,
+                dialogBinding.editAddressRegion,
+                dialogBinding.editAddressPostcode,
+                dialogBinding.editAddressCountry,
                 dialogBinding.editNotes
             )
             for (et in editTexts) {
@@ -1800,7 +1856,11 @@ class ContactDetailsActivity : SimpleActivity() {
             if (isExisting) {
                 dialogBinding.editNickname.setText(nicknameRow?.value.orEmpty())
                 dialogBinding.editCompany.setText(companyRow?.value.orEmpty())
-                dialogBinding.editAddress.setText(addressRow?.value.orEmpty())
+                dialogBinding.editAddress.setText(addressParts.street)
+                dialogBinding.editAddressCity.setText(addressParts.city)
+                dialogBinding.editAddressRegion.setText(addressParts.region)
+                dialogBinding.editAddressPostcode.setText(addressParts.postcode)
+                dialogBinding.editAddressCountry.setText(addressParts.country)
                 dialogBinding.editNotes.setText(noteRow?.value.orEmpty())
             }
 
@@ -1865,7 +1925,13 @@ class ContactDetailsActivity : SimpleActivity() {
                 val company = dialogBinding.editCompany.text.toString().trim()
                 collectEditEmails()
                 val emails = editEmailList.map { DetailRow(it.dataIds, it.value, it.type, it.label) }
-                val address = dialogBinding.editAddress.text.toString().trim()
+                val address = PostalParts(
+                    dialogBinding.editAddress.text.toString(),
+                    dialogBinding.editAddressCity.text.toString(),
+                    dialogBinding.editAddressRegion.text.toString(),
+                    dialogBinding.editAddressPostcode.text.toString(),
+                    dialogBinding.editAddressCountry.text.toString()
+                ).trimmed()
                 val notes = dialogBinding.editNotes.text.toString().trim()
 
                 if (contactId == -1L) {
@@ -1993,7 +2059,7 @@ class ContactDetailsActivity : SimpleActivity() {
         accountType: String? = null,
         nickname: String? = null,
         emails: List<DetailRow> = emptyList(),
-        address: String? = null,
+        address: PostalParts = PostalParts(),
         notes: String? = null,
         company: String = ""
     ) {
@@ -2086,12 +2152,13 @@ class ContactDetailsActivity : SimpleActivity() {
                 if (primaryRawId != -1L) {
                     addDetailOps(ops, primaryRawId, Email.CONTENT_ITEM_TYPE, DetailEdits.planList(emailRows, emails))
                     listOfNotNull(
-                        DetailEdits.planSingle(nicknameRow, nickname.orEmpty(), Nickname.TYPE_DEFAULT)?.let { Nickname.CONTENT_ITEM_TYPE to it },
-                        DetailEdits.planSingle(addressRow, address.orEmpty(), StructuredPostal.TYPE_HOME)?.let { StructuredPostal.CONTENT_ITEM_TYPE to it },
+                        DetailEdits.planSingle(nicknameRow, nickname.orEmpty(), Nickname.TYPE_DEFAULT)
+                            ?.let { Nickname.CONTENT_ITEM_TYPE to it },
                         DetailEdits.planSingle(noteRow, notes.orEmpty(), 0)?.let { Note.CONTENT_ITEM_TYPE to it },
                         DetailEdits.planSingle(companyRow, company, Organization.TYPE_WORK)
                             ?.let(::companyOp)?.let { Organization.CONTENT_ITEM_TYPE to it }
                     ).forEach { (mimeType, op) -> addDetailOps(ops, primaryRawId, mimeType, listOf(op)) }
+                    addAddressOps(ops, primaryRawId, address)
                 }
 
                 // 2. Manage Phone Numbers (Update existing, Insert new, Delete removed)
@@ -2245,7 +2312,7 @@ class ContactDetailsActivity : SimpleActivity() {
         accountType: String? = null,
         nickname: String? = null,
         emails: List<DetailRow> = emptyList(),
-        address: String? = null,
+        address: PostalParts = PostalParts(),
         notes: String? = null,
         company: String = ""
     ) {
@@ -2313,13 +2380,13 @@ class ContactDetailsActivity : SimpleActivity() {
                     )
                 }
 
-                if (!address.isNullOrBlank()) {
+                if (!address.isBlank()) {
                     ops.add(
                         ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
                             .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactInsertIndex)
-                            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE)
-                            .withValue(ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS, address)
-                            .withValue(ContactsContract.CommonDataKinds.StructuredPostal.TYPE, ContactsContract.CommonDataKinds.StructuredPostal.TYPE_HOME)
+                            .withValue(ContactsContract.Data.MIMETYPE, StructuredPostal.CONTENT_ITEM_TYPE)
+                            .withAddress(address)
+                            .withValue(StructuredPostal.TYPE, StructuredPostal.TYPE_HOME)
                             .build()
                     )
                 }
@@ -2715,7 +2782,8 @@ class ContactDetailsActivity : SimpleActivity() {
     private fun setupEditorFields(form: DialogEditContactBinding, accentColor: Int, hasEmails: Boolean, hasWallpaper: Boolean) {
         val texts = listOf(
             form.editFirstName, form.editMiddleName, form.editSurname, form.editNickname,
-            form.editCompany, form.editAddress, form.editNotes
+            form.editCompany, form.editAddress, form.editAddressCity, form.editAddressRegion,
+            form.editAddressPostcode, form.editAddressCountry, form.editNotes
         )
         texts.forEach { EditorFields.addLabel(it, accentColor) }
 
@@ -2738,7 +2806,12 @@ class ContactDetailsActivity : SimpleActivity() {
             (form.emailsHeader.parent as View).beVisibleIf(it)
             form.editEmailsContainer.beVisibleIf(it)
         }
-        text(EditorFields.ADDRESS, form.editAddress)
+        val addressFields = listOf(
+            form.editAddress, form.editAddressCity, form.editAddressRegion, form.editAddressPostcode, form.editAddressCountry
+        )
+        field(EditorFields.ADDRESS, addressFields.any { !it.text.isNullOrBlank() }) { show ->
+            addressFields.forEach { EditorFields.setFieldVisible(it, show) }
+        }
         text(EditorFields.NOTES, form.editNotes)
         field(EditorFields.CALL_WALLPAPER, hasWallpaper) {
             wallpaperColumn.beVisibleIf(it)
