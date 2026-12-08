@@ -954,7 +954,7 @@ class ContactDetailsActivity : SimpleActivity() {
         if (shown(ContactSections.Section.ADDRESS) && data.addresses.isNotEmpty()) {
             addSection(R.string.contact_section_address) { rows ->
                 data.addresses.forEach { (address, label) ->
-                    addDetailRow(rows, address, label, R.drawable.ic_place_vector, R.string.show_on_map) { showOnMap(address) }
+                    addDetailRow(rows, address, label, listOf(mapAction(address)))
                 }
             }
         }
@@ -973,7 +973,7 @@ class ContactDetailsActivity : SimpleActivity() {
         if (shown(ContactSections.Section.WEBSITES) && data.websites.isNotEmpty()) {
             addSection(R.string.contact_section_websites) { rows ->
                 data.websites.forEach { site ->
-                    addDetailRow(rows, site, null, org.fossify.commons.R.drawable.ic_link_vector, R.string.open_website) { openWebsite(site) }
+                    addDetailRow(rows, site, null, listOf(websiteAction(site)))
                 }
             }
         }
@@ -982,13 +982,48 @@ class ContactDetailsActivity : SimpleActivity() {
     private fun sectionCardColor() =
         if (config.novaAmoledBlack) Color.parseColor("#151515") else resources.getColor(R.color.nova_card, theme)
 
-    private fun addSection(titleId: Int, fill: (LinearLayout) -> Unit) {
-        val section = ItemContactSectionBinding.inflate(layoutInflater, binding.extraSectionsContainer, false)
+    private fun addSection(titleId: Int, fill: (LinearLayout) -> Unit) = addSection(getString(titleId), binding.extraSectionsContainer, fill)
+
+    /** A rounded card with a title, like the phone number card, holding the rows [fill] adds. */
+    private fun addSection(title: String, parent: LinearLayout, fill: (LinearLayout) -> Unit) {
+        val section = ItemContactSectionBinding.inflate(layoutInflater, parent, false)
         section.root.backgroundTintList = ColorStateList.valueOf(sectionCardColor())
-        section.sectionTitle.setText(titleId)
+        section.sectionTitle.text = title
         section.sectionTitle.setTextColor(getNovaAccentColor().adjustForContrast(sectionCardColor()))
         fill(section.sectionContainer)
-        binding.extraSectionsContainer.addView(section.root)
+        parent.addView(section.root)
+    }
+
+    /** An icon button on a detail row. */
+    private class RowAction(val iconId: Int, val descriptionId: Int, val run: () -> Unit)
+
+    private fun mapAction(address: String) = RowAction(R.drawable.ic_place_vector, R.string.show_on_map) { showOnMap(address) }
+
+    private fun websiteAction(site: String) =
+        RowAction(org.fossify.commons.R.drawable.ic_link_vector, R.string.open_website) { openWebsite(site) }
+
+    private fun phoneActions(number: String) = listOf(
+        RowAction(R.drawable.ic_phone_vector, R.string.call) { startCallWithConfirmationCheck(number, contactName) },
+        RowAction(R.drawable.ic_sms_vector, R.string.message) { launchSendSMSIntent(number) }
+    )
+
+    private fun emailAction(address: String) = RowAction(R.drawable.ic_mail_vector, R.string.send_email) { sendEmailTo(address) }
+
+    /** Opens an entry an app added to the contact (a Telegram video call, a WhatsApp chat...) in that app. */
+    private fun appEntryAction(dataId: Long, mime: String): RowAction {
+        val lower = mime.lowercase()
+        val icon = when {
+            "video" in lower -> R.drawable.ic_video_call
+            "call" in lower || "voip" in lower || "audio" in lower -> R.drawable.ic_phone_vector
+            else -> R.drawable.ic_sms_vector
+        }
+        return RowAction(icon, R.string.open_in_app) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(ContentUris.withAppendedId(Data.CONTENT_URI, dataId), mime))
+            } catch (e: ActivityNotFoundException) {
+                toast(R.string.no_app_found)
+            }
+        }
     }
 
     /** A value with its label; long-press or the copy icon copies it, the action icon (if any) acts on it. */
@@ -996,10 +1031,8 @@ class ContactDetailsActivity : SimpleActivity() {
         parent: LinearLayout,
         value: String,
         label: String?,
-        actionIconId: Int? = null,
-        actionDescriptionId: Int? = null,
-        backgroundColor: Int = sectionCardColor(),
-        action: (() -> Unit)? = null
+        actions: List<RowAction> = emptyList(),
+        backgroundColor: Int = sectionCardColor()
     ) {
         val textColor = backgroundColor.getContrastColor()
         val row = ItemContactDetailBinding.inflate(layoutInflater, parent, false)
@@ -1014,12 +1047,12 @@ class ContactDetailsActivity : SimpleActivity() {
             copyToClipboard(value)
             true
         }
-        if (actionIconId != null && action != null) {
-            row.detailActionIcon.setImageResource(actionIconId)
-            row.detailActionIcon.applyColorFilter(getNovaAccentColor().adjustForContrast(backgroundColor))
-            actionDescriptionId?.let { row.detailActionIcon.contentDescription = getString(it) }
-            row.detailActionIcon.setOnClickListener { action() }
-            row.detailActionIcon.beVisible()
+        listOf(row.detailActionIcon, row.detailAction2Icon).zip(actions).forEach { (icon, action) ->
+            icon.setImageResource(action.iconId)
+            icon.applyColorFilter(getNovaAccentColor().adjustForContrast(backgroundColor))
+            icon.contentDescription = getString(action.descriptionId)
+            icon.setOnClickListener { action.run() }
+            icon.beVisible()
         }
         parent.addView(row.root)
     }
@@ -1042,7 +1075,13 @@ class ContactDetailsActivity : SimpleActivity() {
     }
 
     /** One line of the All details panel: its group, value and label. */
-    private class DetailLine(val group: Int, val groupName: String, val value: String, val label: String)
+    private class DetailLine(
+        val group: Int,
+        val groupName: String,
+        val value: String,
+        val label: String,
+        val actions: List<RowAction> = emptyList()
+    )
 
     /**
      * Every field the contact has, from all its accounts, including ones the contact screen and
@@ -1052,7 +1091,7 @@ class ContactDetailsActivity : SimpleActivity() {
         val lines = ArrayList<DetailLine>()
         val projection = arrayOf(
             Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data.DATA4, Data.DATA5, Data.DATA6,
-            Data.DATA7, Data.DATA8, Data.DATA9
+            Data.DATA7, Data.DATA8, Data.DATA9, Data._ID
         )
         val today = LocalDate.now()
         try {
@@ -1064,7 +1103,7 @@ class ContactDetailsActivity : SimpleActivity() {
                     val mime = cursor.getString(0) ?: continue
                     val d = (1..9).map { cursor.getString(it)?.trim().orEmpty() }
                     val type = d[1].toIntOrNull() ?: 0
-                    detailLine(mime, d, type, today)?.let(lines::add)
+                    detailLine(mime, d, type, today, cursor.getLong(10))?.let(lines::add)
                 }
             }
         } catch (ignored: SecurityException) {
@@ -1074,18 +1113,19 @@ class ContactDetailsActivity : SimpleActivity() {
     }
 
     @Suppress("CyclomaticComplexMethod")
-    private fun detailLine(mime: String, d: List<String>, type: Int, today: LocalDate): DetailLine? {
-        fun line(group: Int, nameId: Int, value: String, label: CharSequence = "") =
-            if (value.isBlank()) null else DetailLine(group, getString(nameId), value, label.toString())
+    private fun detailLine(mime: String, d: List<String>, type: Int, today: LocalDate, dataId: Long): DetailLine? {
+        fun line(group: Int, nameId: Int, value: String, label: CharSequence = "", actions: List<RowAction> = emptyList()) =
+            if (value.isBlank()) null else DetailLine(group, getString(nameId), value, label.toString(), actions)
         return when (mime) {
             StructuredName.CONTENT_ITEM_TYPE -> {
                 val phonetic = listOf(d[6], d[7], d[8]).filter { it.isNotEmpty() }.joinToString(" ")
                 line(0, R.string.detail_name, d[0], if (phonetic.isNotEmpty()) "${getString(R.string.detail_phonetic_name)}: $phonetic" else "")
             }
-            Phone.CONTENT_ITEM_TYPE -> line(1, R.string.phone_number, d[0], Phone.getTypeLabel(resources, type, d[2]))
-            Email.CONTENT_ITEM_TYPE -> line(2, R.string.email, d[0], getEmailTypeName(type, d[2]))
-            StructuredPostal.CONTENT_ITEM_TYPE ->
-                line(3, R.string.contact_section_address, d[0], StructuredPostal.getTypeLabel(resources, type, d[2]))
+            Phone.CONTENT_ITEM_TYPE -> line(1, R.string.phone_number, d[0], Phone.getTypeLabel(resources, type, d[2]), phoneActions(d[0]))
+            Email.CONTENT_ITEM_TYPE -> line(2, R.string.email, d[0], getEmailTypeName(type, d[2]), listOf(emailAction(d[0])))
+            StructuredPostal.CONTENT_ITEM_TYPE -> line(
+                3, R.string.contact_section_address, d[0], StructuredPostal.getTypeLabel(resources, type, d[2]), listOf(mapAction(d[0]))
+            )
             Event.CONTENT_ITEM_TYPE -> eventLine(d[0], type, d[2], today)?.let { (date, label) ->
                 DetailLine(4, getString(R.string.contact_section_dates), date, label)
             }
@@ -1098,7 +1138,7 @@ class ContactDetailsActivity : SimpleActivity() {
                 line(6, R.string.detail_messaging, d[0], Im.getProtocolLabel(resources, protocol, d[5]))
             }
             Relation.CONTENT_ITEM_TYPE -> line(7, R.string.detail_relationships, d[0], Relation.getTypeLabel(resources, type, d[2]))
-            Website.CONTENT_ITEM_TYPE -> line(8, R.string.contact_section_websites, d[0])
+            Website.CONTENT_ITEM_TYPE -> line(8, R.string.contact_section_websites, d[0], actions = listOf(websiteAction(d[0])))
             Nickname.CONTENT_ITEM_TYPE -> line(9, R.string.contact_section_nickname, d[0])
             Note.CONTENT_ITEM_TYPE -> line(10, org.fossify.commons.R.string.notes, d[0])
             SipAddress.CONTENT_ITEM_TYPE -> line(11, R.string.detail_internet_call, d[0], SipAddress.getTypeLabel(resources, type, d[2]))
@@ -1106,7 +1146,7 @@ class ContactDetailsActivity : SimpleActivity() {
             // Entries apps such as Telegram or WhatsApp add: their summary text, under the app's name.
             else -> {
                 val value = listOf(d[2], d[1], d[0]).firstOrNull { it.isNotEmpty() && it.toLongOrNull() == null } ?: return null
-                DetailLine(12, getString(R.string.detail_apps), value, appNameForMimeType(mime))
+                DetailLine(12, getString(R.string.detail_apps), value, appNameForMimeType(mime), listOf(appEntryAction(dataId, mime)))
             }
         }
     }
@@ -1138,33 +1178,27 @@ class ContactDetailsActivity : SimpleActivity() {
                 val padding = (SHEET_PADDING_DP * density).toInt()
                 val column = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(padding, padding, padding, padding)
+                    setPadding(0, padding, 0, padding)
                 }
                 column.addView(TextView(this).apply {
                     text = contactName.ifEmpty { getString(R.string.all_details) }
+                    setPadding(padding, 0, padding, 0)
                     textSize = SHEET_TITLE_SP
                     setTypeface(typeface, Typeface.BOLD)
                     setTextColor(textColor)
                 })
-                var lastGroup: String? = null
-                for (line in lines) {
-                    if (line.groupName != lastGroup) {
-                        column.addView(TextView(this).apply {
-                            text = line.groupName
-                            textSize = SHEET_GROUP_SP
-                            setTypeface(typeface, Typeface.BOLD)
-                            setTextColor(accentColor)
-                            setPadding(0, padding, 0, 0)
-                        })
-                        lastGroup = line.groupName
+                column.addView(android.widget.Space(this), LinearLayout.LayoutParams(0, padding))
+                // One card per group, like the cards on the contact screen.
+                for ((groupName, groupLines) in lines.groupBy { it.groupName }) {
+                    addSection(groupName, column) { rows ->
+                        groupLines.forEach { addDetailRow(rows, it.value, it.label, it.actions) }
                     }
-                    addDetailRow(column, line.value, line.label, backgroundColor = backgroundColor)
                 }
                 column.addView(TextView(this).apply {
                     text = getString(R.string.open_in_contacts)
                     textSize = SHEET_GROUP_SP
                     setTextColor(accentColor)
-                    setPadding(0, padding, 0, padding / 2)
+                    setPadding(padding, padding / 2, padding, padding / 2)
                     setOnClickListener { openInContactsApp() }
                 })
                 val sheet = BottomSheetDialog(this)
@@ -1179,7 +1213,10 @@ class ContactDetailsActivity : SimpleActivity() {
 
     /** Opens this contact in the phone's contacts app, never in this app. */
     private fun openInContactsApp() {
-        val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId))
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(
+            ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId),
+            ContactsContract.Contacts.CONTENT_ITEM_TYPE
+        )
         val others = packageManager.queryIntentActivities(intent, 0).filter { it.activityInfo.packageName != packageName }
         when {
             others.isEmpty() -> toast(R.string.no_app_found)

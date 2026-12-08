@@ -52,6 +52,12 @@
         <package android:name="org.telegram.messenger" />
         <package android:name="org.thoughtcrime.securesms" />
 
+        <!-- All details > Open in Contacts: find the phone's contacts app -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.cursor.item/contact" />
+        </intent>
+
         <!-- Required for loading contact accounts -->
         <intent>
             <action android:name="android.accounts.AccountAuthenticator" />
