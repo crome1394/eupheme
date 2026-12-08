@@ -111,6 +111,11 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(GROUP_SUBSEQUENT_CALLS, true)
         set(groupSubsequentCalls) = prefs.edit().putBoolean(GROUP_SUBSEQUENT_CALLS, groupSubsequentCalls).apply()
 
+    // Contacts tab: the second line under each name (CONTACT_LIST_DETAIL_*).
+    var contactListDetail: Int
+        get() = prefs.getInt(CONTACT_LIST_DETAIL, CONTACT_LIST_DETAIL_NONE)
+        set(detail) = prefs.edit().putInt(CONTACT_LIST_DETAIL, detail).apply()
+
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)
         set(showFrequentContactsShortcuts) = prefs.edit().putBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, showFrequentContactsShortcuts).apply()

@@ -1,5 +1,9 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_EMAIL
+import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_PHONE
+import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_COMPANY
+import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_NONE
 import android.widget.Toast
 import android.graphics.Color
 import androidx.core.content.ContextCompat
@@ -117,6 +121,7 @@ class SettingsActivity : SimpleActivity() {
         setupGroupSubsequentCalls()
         setupFrequentContactsShortcuts()
         setupStartNameWithSurname()
+        setupContactListDetail()
         setupCustomContactNameFormat()
         setupFormatPhoneNumbers()
         setupDefaultContactAccount()
@@ -555,6 +560,24 @@ class SettingsActivity : SimpleActivity() {
                 settingsStartNameWithSurname.toggle()
                 config.startNameWithSurname = settingsStartNameWithSurname.isChecked
                 invalidateContactNameCaches()
+            }
+        }
+    }
+
+    private fun setupContactListDetail() {
+        val choices = listOf(
+            CONTACT_LIST_DETAIL_NONE to R.string.none,
+            CONTACT_LIST_DETAIL_COMPANY to R.string.company,
+            CONTACT_LIST_DETAIL_PHONE to R.string.phone_number,
+            CONTACT_LIST_DETAIL_EMAIL to R.string.email
+        )
+        fun label() = getString(choices.firstOrNull { it.first == config.contactListDetail }?.second ?: R.string.none)
+        binding.settingsContactListDetail.text = label()
+        binding.settingsContactListDetailHolder.setOnClickListener {
+            val items = ArrayList(choices.map { RadioItem(it.first, getString(it.second)) })
+            RadioGroupDialog(this@SettingsActivity, items, config.contactListDetail) {
+                config.contactListDetail = it as Int
+                binding.settingsContactListDetail.text = label()
             }
         }
     }
