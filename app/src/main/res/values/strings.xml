@@ -316,11 +316,6 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="all_details">All details</string>
     <string name="open_in_contacts">Open in Contacts</string>
     <string name="turns_age">turns %d</string>
-    <string name="call_summary">%1$s · %2$s total · last call %3$s</string>
-    <plurals name="call_count">
-        <item quantity="one">%d call</item>
-        <item quantity="other">%d calls</item>
-    </plurals>
     <string name="detail_name">Name</string>
     <string name="detail_phonetic_name">Phonetic name</string>
     <string name="detail_messaging">Messaging</string>
@@ -328,4 +323,5 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="detail_internet_call">Internet call</string>
     <string name="detail_apps">Apps</string>
     <string name="open_in_app">Open in app</string>
+    <string name="call_statistics">Call statistics</string>
 </resources>

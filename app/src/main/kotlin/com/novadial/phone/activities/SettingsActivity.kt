@@ -799,6 +799,7 @@ class SettingsActivity : SimpleActivity() {
             ContactSections.Section.NICKNAME -> R.string.contact_section_nickname
             ContactSections.Section.COMPANY -> R.string.contact_section_company
             ContactSections.Section.WEBSITES -> R.string.contact_section_websites
+            ContactSections.Section.CALL_STATISTICS -> R.string.call_statistics
             ContactSections.Section.RECENT_CALLS -> R.string.call_history
         }
     )
