@@ -1,8 +1,10 @@
 package com.novadial.phone.fragments
 
+import com.novadial.phone.helpers.ListCountFooter
 import android.content.Context
 import android.util.AttributeSet
 import org.fossify.commons.adapters.MyRecyclerViewAdapter
+import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.areSystemAnimationsEnabled
 import org.fossify.commons.extensions.baseConfig
 import org.fossify.commons.extensions.beGone
@@ -75,7 +77,14 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
         }
     }
 
+    private val countFooter by lazy {
+        ListCountFooter(context) { count -> resources.getQuantityString(R.plurals.contacts_count, count, count) }
+            .also { binding.fragmentList.addItemDecoration(it) }
+    }
+
     override fun setupColors(textColor: Int, primaryColor: Int, properPrimaryColor: Int) {
+        countFooter.textColor = textColor.adjustAlpha(COUNT_ALPHA)
+        binding.fragmentList.invalidateItemDecorations()
         binding.apply {
             (fragmentList.adapter as? MyRecyclerViewAdapter)?.updateTextColor(textColor)
             fragmentPlaceholder.setTextColor(textColor)
@@ -194,5 +203,9 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
                 }
             }
         }
+    }
+
+    private companion object {
+        const val COUNT_ALPHA = 0.6f
     }
 }
