@@ -1,5 +1,6 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.ContactLabels
 import android.annotation.SuppressLint
 import android.util.Log
 import android.app.Activity
@@ -231,6 +232,7 @@ class MainActivity : SimpleActivity() {
             findItem(R.id.clear_call_history).isVisible = currentFragment == getRecentsFragment()
             findItem(R.id.sort).isVisible = currentFragment != getRecentsFragment()
             findItem(R.id.filter).isVisible = currentFragment != getRecentsFragment()
+            findItem(R.id.labels).isVisible = currentFragment == getContactsFragment()
             findItem(R.id.create_new_contact).isVisible = currentFragment == getContactsFragment()
             findItem(R.id.change_view_type).isVisible = currentFragment == getFavoritesFragment()
             findItem(R.id.column_count).isVisible = currentFragment == getFavoritesFragment() && config.viewType == VIEW_TYPE_GRID
@@ -264,6 +266,7 @@ class MainActivity : SimpleActivity() {
                     R.id.create_new_contact -> launchCreateNewContactIntent()
                     R.id.sort -> showSortingDialog(showCustomSorting = getCurrentFragment() is FavoritesFragment)
                     R.id.filter -> showFilterDialog()
+                    R.id.labels -> showLabelsDialog()
                     R.id.settings -> launchSettings()
                     R.id.change_view_type -> changeViewType()
                     R.id.column_count -> changeColumnCount()
@@ -623,6 +626,34 @@ class MainActivity : SimpleActivity() {
                 if (binding.mainMenu.isSearchOpen) {
                     getCurrentFragment()?.onSearchQueryChanged(binding.mainMenu.getCurrentQuery())
                 }
+            }
+        }
+    }
+
+    /** Choose which labels' contacts the Contacts tab lists; search still finds everyone. */
+    private fun showLabelsDialog() {
+        ensureBackgroundThread {
+            val names = ContactLabels.load(this).names
+            runOnUiThread {
+                if (names.isEmpty()) {
+                    toast(R.string.no_labels_found)
+                    return@runOnUiThread
+                }
+                val items = (names + getString(R.string.no_label)).toTypedArray()
+                val hidden = config.hiddenLabels
+                val checked = BooleanArray(items.size) { i ->
+                    if (i < names.size) ContactLabels.key(names[i]) !in hidden else config.showUnlabelledContacts
+                }
+                getAlertDialogBuilder()
+                    .setTitle(R.string.labels)
+                    .setMultiChoiceItems(items, checked) { _, which, isChecked -> checked[which] = isChecked }
+                    .setPositiveButton(R.string.ok) { _, _ ->
+                        config.hiddenLabels = names.filterIndexed { i, _ -> !checked[i] }.map(ContactLabels::key).toSet()
+                        config.showUnlabelledContacts = checked.last()
+                        getContactsFragment()?.refreshItems()
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
             }
         }
     }

@@ -111,6 +111,15 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(GROUP_SUBSEQUENT_CALLS, true)
         set(groupSubsequentCalls) = prefs.edit().putBoolean(GROUP_SUBSEQUENT_CALLS, groupSubsequentCalls).apply()
 
+    // Contacts tab: labels whose contacts are hidden (lowercased), and whether unlabelled contacts show.
+    var hiddenLabels: Set<String>
+        get() = prefs.getStringSet(HIDDEN_LABELS, emptySet()) ?: emptySet()
+        set(labels) = prefs.edit().putStringSet(HIDDEN_LABELS, labels).apply()
+
+    var showUnlabelledContacts: Boolean
+        get() = prefs.getBoolean(SHOW_UNLABELLED_CONTACTS, true)
+        set(show) = prefs.edit().putBoolean(SHOW_UNLABELLED_CONTACTS, show).apply()
+
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)
         set(showFrequentContactsShortcuts) = prefs.edit().putBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, showFrequentContactsShortcuts).apply()
