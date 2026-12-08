@@ -123,7 +123,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     }
 
     override fun refreshItems(invalidate: Boolean, callback: (() -> Unit)?) {
-        com.novadial.phone.helpers.ContactsCache.getContacts(context, forceRefresh = invalidate) { contacts ->
+        com.novadial.phone.helpers.ContactsCache.getContacts(context, forceRefresh = invalidate, includeWithoutNumbers = true) { contacts ->
             allContacts = ArrayList(com.novadial.phone.helpers.ContactsCache.visibleOnly(context, contacts))
             (activity as? MainActivity)?.cacheContacts()
 
@@ -157,7 +157,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
                     refreshItemsListener = this,
                     itemClick = {
                         val contact = it as Contact
-                        if (context.config.onContactClick == ON_CLICK_VIEW_CONTACT) {
+                        if (context.config.onContactClick == ON_CLICK_VIEW_CONTACT || contact.phoneNumbers.isEmpty()) {
                             activity?.startNovaContactDetailsIntent(contact)
                         } else {
                             activity?.handleGenericContactClick(contact)

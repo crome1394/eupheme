@@ -278,6 +278,21 @@
             </RelativeLayout>
 
             <RelativeLayout
+                android:id="@+id/settings_show_contacts_without_numbers_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyMaterialSwitch
+                    android:id="@+id/settings_show_contacts_without_numbers"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/show_contacts_without_numbers" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
                 android:id="@+id/settings_custom_contact_name_format_holder"
                 style="@style/SettingsHolderTextViewStyle"
                 android:layout_width="match_parent"

@@ -19,6 +19,11 @@ import com.novadial.phone.activities.ContactDetailsActivity
 import com.novadial.phone.activities.SimpleActivity
 
 fun SimpleActivity.handleGenericContactClick(contact: Contact) {
+    // A contact without a number (listed when Settings allows it) can only be opened.
+    if (contact.phoneNumbers.isEmpty()) {
+        startNovaContactDetailsIntent(contact)
+        return
+    }
     when (config.onContactClick) {
         ON_CLICK_CALL_CONTACT -> startCallWithConfirmationCheck(contact)
         ON_CLICK_VIEW_CONTACT -> startNovaContactDetailsIntent(contact)

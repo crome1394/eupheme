@@ -123,6 +123,10 @@ class Config(context: Context) : BaseConfig(context) {
     var groupByCompany: Boolean
         get() = prefs.getBoolean(GROUP_BY_COMPANY, false)
         set(groupByCompany) = prefs.edit().putBoolean(GROUP_BY_COMPANY, groupByCompany).apply()
+    // Contacts and Favorites tabs: also list contacts that have no phone number.
+    var showContactsWithoutNumbers: Boolean
+        get() = prefs.getBoolean(SHOW_CONTACTS_WITHOUT_NUMBERS, false)
+        set(show) = prefs.edit().putBoolean(SHOW_CONTACTS_WITHOUT_NUMBERS, show).apply()
 
     var showFrequentContactsShortcuts: Boolean
         get() = prefs.getBoolean(SHOW_FREQUENT_CONTACTS_SHORTCUTS, true)

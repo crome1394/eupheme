@@ -340,4 +340,5 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="group_by_company">Group by company</string>
     <string name="no_company">No company</string>
     <string name="company">Company</string>
+    <string name="show_contacts_without_numbers">Show contacts without phone numbers</string>
 </resources>

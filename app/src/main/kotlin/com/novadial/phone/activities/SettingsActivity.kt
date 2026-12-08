@@ -129,6 +129,7 @@ class SettingsActivity : SimpleActivity() {
         setupGroupSubsequentCalls()
         setupFrequentContactsShortcuts()
         setupStartNameWithSurname()
+        setupShowContactsWithoutNumbers()
         setupCustomContactNameFormat()
         setupFormatPhoneNumbers()
         setupDefaultContactAccount()
@@ -605,6 +606,17 @@ class SettingsActivity : SimpleActivity() {
                 settingsStartNameWithSurname.toggle()
                 config.startNameWithSurname = settingsStartNameWithSurname.isChecked
                 invalidateContactNameCaches()
+            }
+        }
+    }
+
+    private fun setupShowContactsWithoutNumbers() {
+        binding.apply {
+            settingsShowContactsWithoutNumbers.isChecked = config.showContactsWithoutNumbers
+            settingsShowContactsWithoutNumbersHolder.setOnClickListener {
+                settingsShowContactsWithoutNumbers.toggle()
+                config.showContactsWithoutNumbers = settingsShowContactsWithoutNumbers.isChecked
+                ContactsCache.invalidate()
             }
         }
     }

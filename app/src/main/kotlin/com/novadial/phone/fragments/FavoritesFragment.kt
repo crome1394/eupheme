@@ -70,7 +70,7 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
     }
 
     override fun refreshItems(invalidate: Boolean, callback: (() -> Unit)?) {
-        com.novadial.phone.helpers.ContactsCache.getContacts(context, forceRefresh = invalidate) { contacts ->
+        com.novadial.phone.helpers.ContactsCache.getContacts(context, forceRefresh = invalidate, includeWithoutNumbers = true) { contacts ->
             val favorites = ArrayList(com.novadial.phone.helpers.ContactsCache.visibleOnly(context, contacts).filter { it.starred == 1 })
 
             allContacts = if (activity?.config?.isCustomOrderSelected == true) {
