@@ -56,6 +56,7 @@
         <package android:name="org.thoughtcrime.securesms" />
         <package android:name="com.viber.voip" />
         <package android:name="com.google.android.apps.tachyon" />
+        <package android:name="at.bitfire.davdroid" />
         <!-- ...and any app that adds entries to contacts, such as "Video call +1 555..." -->
         <intent>
             <action android:name="android.intent.action.VIEW" />

@@ -11,7 +11,9 @@ import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.tabs.TabLayout
+import android.widget.TextView
 import com.novadial.phone.R
+import com.novadial.phone.databinding.ItemStatusCheckBinding
 import com.novadial.phone.extensions.config
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
@@ -26,15 +28,53 @@ import org.fossify.commons.views.MyViewPager
 class SettingsTabs private constructor(
     private val activity: Activity,
     private val tabLayout: TabLayout,
+    private val pager: ViewPager,
+    private val tabs: List<Tab>,
     val pages: List<NestedScrollView>
 ) {
+    private val statusList: LinearLayout =
+        (pages[tabs.indexOf(Tab.STATUS)].getChildAt(0) as LinearLayout).getChildAt(1) as LinearLayout
+
+    fun select(tab: Tab) {
+        tabs.indexOf(tab).takeIf { it >= 0 }?.let { pager.currentItem = it }
+    }
+
+    /** Shows [checks] on the Status tab; its title counts what needs fixing. */
+    fun showStatus(checks: List<StatusChecks.Check>) {
+        statusList.removeAllViews()
+        val textColor = activity.getProperTextColor()
+        for (check in checks) {
+            val row = ItemStatusCheckBinding.inflate(activity.layoutInflater, statusList, false)
+            val (symbol, color) = when (check.state) {
+                StatusChecks.State.OK -> "✓" to OK_COLOR
+                StatusChecks.State.PROBLEM -> "✗" to PROBLEM_COLOR
+                StatusChecks.State.OPTIONAL -> "!" to OPTIONAL_COLOR
+                StatusChecks.State.INFO -> "•" to textColor
+            }
+            row.statusCheckIcon.text = symbol
+            row.statusCheckIcon.setTextColor(color)
+            row.statusCheckTitle.text = check.title
+            row.statusCheckTitle.setTextColor(textColor)
+            row.statusCheckDetail.text = check.detail
+            row.statusCheckDetail.setTextColor(textColor)
+            row.root.contentDescription = "${check.title}: ${check.detail}"
+            val fix = check.fix
+            if (fix != null) row.root.setOnClickListener { fix() } else row.root.background = null
+            statusList.addView(row.root)
+        }
+        val problems = checks.count { it.state == StatusChecks.State.PROBLEM }
+        val title = activity.getString(Tab.STATUS.title)
+        tabLayout.getTabAt(tabs.indexOf(Tab.STATUS))?.text = if (problems > 0) "$title ($problems)" else title
+    }
+
     enum class Tab(@StringRes val title: Int) {
         APPEARANCE(R.string.settings_tab_appearance),
         GENERAL(R.string.settings_tab_general),
         CONTACTS(R.string.settings_tab_contacts),
         CALLS(R.string.settings_tab_calls),
         DIALPAD(R.string.settings_tab_dialpad),
-        BACKUP(R.string.settings_tab_backup)
+        BACKUP(R.string.settings_tab_backup),
+        STATUS(R.string.settings_tab_status)
     }
 
     /** Colours the tab bar like the rest of the screen; call whenever the theme may have changed. */
@@ -46,6 +86,11 @@ class SettingsTabs private constructor(
     }
 
     companion object {
+        private const val OK_COLOR = 0xFF2E9D4F.toInt()
+        private const val PROBLEM_COLOR = 0xFFE5533D.toInt()
+        private const val OPTIONAL_COLOR = 0xFFE09A1F.toInt()
+        private const val INTRO_ALPHA = 0.6f
+
         /** Opens Settings on a tab: a [Tab] name. */
         const val EXTRA_TAB = "settings_tab"
 
@@ -107,6 +152,14 @@ class SettingsTabs private constructor(
             }
             holder.removeAllViews()
 
+            // The Status tab is filled by showStatus.
+            rows[Tab.STATUS] = mutableListOf(TextView(activity).apply {
+                text = activity.getString(R.string.status_intro)
+                alpha = INTRO_ALPHA
+                val padding = activity.resources
+                    .getDimensionPixelSize(org.fossify.commons.R.dimen.settings_label_start_margin)
+                setPadding(padding, padding / 2, padding, 0)
+            }, LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL })
             val tabs = Tab.entries.filter { !rows[it].isNullOrEmpty() }
             val pages = tabs.map { tab ->
                 NestedScrollView(activity).apply {
@@ -143,7 +196,8 @@ class SettingsTabs private constructor(
                 tabMode = TabLayout.MODE_SCROLLABLE
                 setupWithViewPager(pager)
             }
-            appBar.addView(tabLayout, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            val barParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            appBar.addView(tabLayout, barParams)
 
             // Open on the tab asked for, else the one used last.
             val wanted = activity.intent.getStringExtra(EXTRA_TAB) ?: activity.config.lastSettingsTab
@@ -155,7 +209,7 @@ class SettingsTabs private constructor(
                 }
             })
             onPageShown(pages[pager.currentItem])
-            return SettingsTabs(activity, tabLayout, pages).also { it.updateColors() }
+            return SettingsTabs(activity, tabLayout, pager, tabs, pages).also { it.updateColors() }
         }
     }
 }

@@ -9,6 +9,7 @@ import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import android.view.View
 import com.novadial.phone.helpers.SettingsTabs
+import com.novadial.phone.helpers.StatusChecks
 import com.novadial.phone.helpers.ContactSections
 import com.novadial.phone.helpers.ContactApps
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_EMAIL
@@ -121,6 +122,16 @@ class SettingsActivity : SimpleActivity() {
 
     private lateinit var settingsTabs: SettingsTabs
 
+    /** The Status tab: rechecked whenever the screen comes back, e.g. from a system setting. */
+    private fun refreshStatus() {
+        settingsTabs.showStatus(
+            StatusChecks.all(this, binding.settingsSpamWarnings.text.toString()) {
+                settingsTabs.select(SettingsTabs.Tab.CALLS)
+                showSpamWarningsDialog()
+            }
+        )
+    }
+
     override fun onResume() {
         super.onResume()
         restoreAppRunCountAfterCustomization()
@@ -176,6 +187,7 @@ class SettingsActivity : SimpleActivity() {
         updateTextColors(binding.settingsHolder)
         settingsTabs.pages.forEach { updateTextColors(it) }
         settingsTabs.updateColors()
+        refreshStatus()
 
         binding.apply {
             arrayOf(
@@ -484,7 +496,9 @@ class SettingsActivity : SimpleActivity() {
             !config.spamWarnings -> getString(R.string.spam_warnings_off)
             else -> when (config.spamListLastResult) {
                 FtcReports.Result.BAD_KEY.name -> getString(R.string.spam_result_bad_key)
-                FtcReports.Result.NETWORK_ERROR.name -> getString(R.string.spam_result_network_error)
+                FtcReports.Result.NETWORK_ERROR.name -> getString(
+                    if (StatusChecks.hasNetwork(this)) R.string.spam_result_network_error else R.string.spam_no_network
+                )
                 FtcReports.Result.RATE_LIMITED.name -> getString(R.string.spam_result_rate_limited)
                 else -> spamListStatus()
             }
@@ -492,7 +506,10 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun spamListStatus(): String {
-        if (config.spamListUpdatedAt == 0L) return getString(R.string.spam_warnings_waiting)
+        if (config.spamListUpdatedAt == 0L) {
+            val online = StatusChecks.hasNetwork(this)
+            return getString(if (online) R.string.spam_warnings_waiting else R.string.spam_no_network)
+        }
         val (numbers, days) = SpamReports.get(this).stats()
         val updated = android.text.format.DateUtils.getRelativeTimeSpanString(config.spamListUpdatedAt)
         return getString(R.string.spam_warnings_status, java.text.NumberFormat.getIntegerInstance().format(numbers), days, updated)
