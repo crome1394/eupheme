@@ -819,7 +819,8 @@ class SettingsActivity : SimpleActivity() {
                     binding.settingsContactSections.text = summary()
                 }
                 .setNegativeButton(org.fossify.commons.R.string.cancel, null)
-                .apply { setupDialogStuff(View(this@SettingsActivity), this, R.string.contact_sections) }
+                .setTitle(R.string.contact_sections)
+                .show()
         }
     }
 

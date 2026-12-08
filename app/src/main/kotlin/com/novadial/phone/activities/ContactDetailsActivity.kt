@@ -272,6 +272,7 @@ class ContactDetailsActivity : SimpleActivity() {
         }
         binding.phoneNumbersCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
         binding.emailsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
+        binding.recentCallsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
         binding.socialAppsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
         binding.contactSettingsCard.backgroundTintList = ColorStateList.valueOf(cardBgColor)
 
