@@ -5,6 +5,7 @@
 ### Unreleased
 - From NovaDial: contacts kept in private phone storage can be opened, starred and deleted.
 - Contact editor: "Custom label…" in every type picker, for a label of your own (like Other with a name in Davit).
+- Contact editor: each number, email and other value has the full width, with its type above it.
 - Fixed: a phone number with a custom label or Fax turned into Other when the contact was saved.
 - Settings Status: battery shows ✓ for the default phone app, which Android keeps unrestricted.
 
