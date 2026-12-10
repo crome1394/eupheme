@@ -2,7 +2,7 @@
 
 ## Eupheme
 
-### Unreleased
+### 0.1.3 - 2026-12-09
 - Voicemail tab: Settings → General → Visual voicemail tab adds a tab that opens the app you choose, such as a carrier's visual voicemail app.
 
 ### 0.1.2 - 2026-12-09
