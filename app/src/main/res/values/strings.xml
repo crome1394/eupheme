@@ -444,6 +444,7 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="status_overlay_off">Not allowed: needed for the floating call button</string>
     <string name="status_battery">Battery optimisation</string>
     <string name="status_battery_ok">Unrestricted: background updates run on time</string>
+    <string name="status_battery_default_app">Unrestricted: Android sets this for the default phone app</string>
     <string name="status_battery_off">Optimised: background updates (spam list) may be delayed</string>
     <string name="status_network">Network access</string>
     <string name="status_network_ok">Connected</string>

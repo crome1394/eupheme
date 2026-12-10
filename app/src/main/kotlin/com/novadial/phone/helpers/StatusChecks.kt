@@ -164,11 +164,19 @@ object StatusChecks {
 
     private fun battery(activity: Activity): Check {
         val power = activity.getSystemService(PowerManager::class.java)
-        val ok = power.isIgnoringBatteryOptimizations(activity.packageName)
+        val ignoring = power.isIgnoringBatteryOptimizations(activity.packageName)
+        // Android's battery page locks the default phone app at Unrestricted (greyed out),
+        // though it is not on the list isIgnoringBatteryOptimizations reads.
+        val defaultApp = activity.getSystemService(TelecomManager::class.java)?.defaultDialerPackage == activity.packageName
+        val text = when {
+            ignoring -> R.string.status_battery_ok
+            defaultApp -> R.string.status_battery_default_app
+            else -> R.string.status_battery_off
+        }
         return Check(
             activity.getString(R.string.status_battery),
-            if (ok) State.OK else State.OPTIONAL,
-            activity.getString(if (ok) R.string.status_battery_ok else R.string.status_battery_off)
+            if (ignoring || defaultApp) State.OK else State.OPTIONAL,
+            activity.getString(text)
         ) { activity.open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
     }
 
