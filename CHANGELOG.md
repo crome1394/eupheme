@@ -2,6 +2,9 @@
 
 ## Eupheme
 
+### Unreleased
+- Voicemail tab: Settings → General → Visual voicemail tab adds a tab that opens the app you choose, such as a carrier's visual voicemail app.
+
 ### 0.1.2 - 2026-12-09
 - From NovaDial: contacts kept in private phone storage can be opened, starred and deleted.
 - Contact editor: "Custom label…" in every type picker, for a label of your own (like Other with a name in Davit).
