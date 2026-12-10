@@ -88,31 +88,20 @@ class EditorListView(
     private fun rowView(item: Item): View {
         val fields = kind.columns.indices.map { column -> field(item, column) }
         val controls = listOf(typeSpinner(item), deleteButton(item))
-        return if (fields.size == 1) {
-            LinearLayout(activity).apply {
+        // The type (which can be a long custom label) and delete on top, the fields below at full width.
+        return LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(PADDING_DP), 0, dp(PADDING_DP))
+            addView(LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(fields[0], LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                controls.forEach { addView(it) }
+                addView(controls[0], LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(controls[1])
+            })
+            fields.forEach {
+                addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
-        } else {
-            // A row of several fields (an address) starts with its type and delete button.
-            LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(PADDING_DP), 0, dp(PADDING_DP))
-                addView(LinearLayout(activity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL or Gravity.END
-                    controls.forEach { addView(it) }
-                })
-                fields.forEach {
-                    val params = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                    addView(it, params)
-                }
-                fields.forEach { EditorFields.addLabel(it, colors.accent) }
-            }
+            if (fields.size > 1) fields.forEach { EditorFields.addLabel(it, colors.accent) }
         }
     }
 
