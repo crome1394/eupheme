@@ -9,8 +9,6 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -169,22 +167,16 @@ class EditorListView(
     }
 
     private fun typeSpinner(item: Item): Spinner {
-        // The kind's types, plus the row's own custom label (or a type not listed) so it is kept as is.
-        val options = kind.types.map { it.first to activity.getString(it.second) }.toMutableList()
-        if (options.none { it.first == item.type }) {
-            options += item.type to item.label.ifBlank { activity.getString(R.string.other) }
-        }
-        return Spinner(activity).apply {
-            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, options.map { it.second })
-            setSelection(options.indexOfFirst { it.first == item.type }.coerceAtLeast(0))
-            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    val (type, name) = options[position]
-                    item.type = type
-                    item.label = if (type == 0) name else ""
+        val names = kind.types.toMap()
+        return Spinner(activity).also { spinner ->
+            TypeSpinner.bind(
+                activity, spinner, kind.types.map { it.first }, item.type, item.label,
+                name = { type, label ->
+                    names[type]?.let(activity::getString) ?: label.ifBlank { activity.getString(R.string.other) }
                 }
-
-                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            ) { type, label ->
+                item.type = type
+                item.label = label
             }
         }
     }

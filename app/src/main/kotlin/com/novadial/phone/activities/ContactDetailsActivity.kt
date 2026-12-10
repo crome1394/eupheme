@@ -52,6 +52,7 @@ import android.provider.ContactsContract.CommonDataKinds.Note
 import android.provider.ContactsContract.CommonDataKinds.Nickname
 import android.provider.ContactsContract.CommonDataKinds.Email
 import com.novadial.phone.helpers.StarredGroups
+import com.novadial.phone.helpers.TypeSpinner
 import com.google.android.material.shape.MaterialShapeDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.GradientDrawable
@@ -1483,7 +1484,7 @@ class ContactDetailsActivity : SimpleActivity() {
             ContactsContract.CommonDataKinds.Phone.TYPE_WORK -> "Work"
             ContactsContract.CommonDataKinds.Phone.TYPE_OTHER -> "Other"
             ContactsContract.CommonDataKinds.Phone.TYPE_CUSTOM -> label.ifEmpty { "Custom" }
-            else -> "Mobile"
+            else -> getString(ContactsContract.CommonDataKinds.Phone.getTypeLabelResource(type))
         }
     }
 
@@ -1809,29 +1810,14 @@ class ContactDetailsActivity : SimpleActivity() {
                     rowBinding.editPhoneNumber.setTextColor(dialogTextColor)
                     rowBinding.editPhoneNumber.setHintTextColor(dialogHintColor)
 
-                    // Setup Spinner
-                    val typeOptions = listOf("Mobile", "Home", "Work", "Other")
-                    val spinnerAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, typeOptions)
-                    rowBinding.editPhoneTypeSpinner.adapter = spinnerAdapter
-
-                    val selectedPos = when (phoneData.type) {
-                        ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE -> 0
-                        ContactsContract.CommonDataKinds.Phone.TYPE_HOME -> 1
-                        ContactsContract.CommonDataKinds.Phone.TYPE_WORK -> 2
-                        else -> 3
-                    }
-                    rowBinding.editPhoneTypeSpinner.setSelection(selectedPos)
-
-                    rowBinding.editPhoneTypeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                        override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                            phoneData.type = when (pos) {
-                                0 -> ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE
-                                1 -> ContactsContract.CommonDataKinds.Phone.TYPE_HOME
-                                2 -> ContactsContract.CommonDataKinds.Phone.TYPE_WORK
-                                else -> ContactsContract.CommonDataKinds.Phone.TYPE_OTHER
-                            }
-                        }
-                        override fun onNothingSelected(parent: AdapterView<*>?) {}
+                    // The usual types, the number's own (a custom label, Fax, …) and "Custom label…".
+                    TypeSpinner.bind(
+                        this, rowBinding.editPhoneTypeSpinner,
+                        listOf(ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE, ContactsContract.CommonDataKinds.Phone.TYPE_HOME, ContactsContract.CommonDataKinds.Phone.TYPE_WORK, ContactsContract.CommonDataKinds.Phone.TYPE_OTHER),
+                        phoneData.type, phoneData.label, ::getPhoneTypeName
+                    ) { type, label ->
+                        phoneData.type = type
+                        phoneData.label = label
                     }
 
                     rowBinding.removePhoneButton.setOnClickListener {
@@ -1876,23 +1862,14 @@ class ContactDetailsActivity : SimpleActivity() {
                     rowBinding.editEmailAddress.setTextColor(dialogTextColor)
                     rowBinding.editEmailAddress.setHintTextColor(dialogHintColor)
 
-                    // The standard types, plus the row's own custom label or Mobile so it is kept as is.
-                    val options = arrayListOf(
-                        Email.TYPE_HOME to "", Email.TYPE_WORK to "", Email.TYPE_OTHER to ""
-                    )
-                    if (emailEdit.type == 0 || emailEdit.type == Email.TYPE_MOBILE) options.add(emailEdit.type to emailEdit.label)
-                    rowBinding.editEmailTypeSpinner.adapter = ArrayAdapter(
-                        this, android.R.layout.simple_spinner_dropdown_item, options.map { getEmailTypeName(it.first, it.second) }
-                    )
-                    rowBinding.editEmailTypeSpinner.setSelection(
-                        options.indexOfFirst { it.first == emailEdit.type && (it.first != 0 || it.second == emailEdit.label) }.coerceAtLeast(0)
-                    )
-                    rowBinding.editEmailTypeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                        override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                            emailEdit.type = options[pos].first
-                            emailEdit.label = options[pos].second
-                        }
-                        override fun onNothingSelected(parent: AdapterView<*>?) {}
+                    // The standard types, the row's own (a custom label, Mobile) and "Custom label…".
+                    TypeSpinner.bind(
+                        this, rowBinding.editEmailTypeSpinner,
+                        listOf(Email.TYPE_HOME, Email.TYPE_WORK, Email.TYPE_OTHER),
+                        emailEdit.type, emailEdit.label, ::getEmailTypeName
+                    ) { type, label ->
+                        emailEdit.type = type
+                        emailEdit.label = label
                     }
 
                     rowBinding.removeEmailButton.setOnClickListener {
@@ -2275,10 +2252,13 @@ class ContactDetailsActivity : SimpleActivity() {
 
                     if (matchingRow != null) {
                         matchedExistingDataIds.add(matchingRow.dataId)
-                        if (edited.number != matchingRow.number || edited.type != matchingRow.type) {
+                        val editedLabel = if (edited.type == TypeSpinner.CUSTOM) edited.label else ""
+                        val existingLabel = if (matchingRow.type == TypeSpinner.CUSTOM) matchingRow.label else ""
+                        if (edited.number != matchingRow.number || edited.type != matchingRow.type || editedLabel != existingLabel) {
                             val updateOp = ContentProviderOperation.newUpdate(ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, matchingRow.dataId))
                                 .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, edited.number)
                                 .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, edited.type)
+                                .withValue(ContactsContract.CommonDataKinds.Phone.LABEL, editedLabel.ifEmpty { null })
                             ops.add(updateOp.build())
                         }
                     } else if (primaryRawId != -1L) {
@@ -2287,6 +2267,7 @@ class ContactDetailsActivity : SimpleActivity() {
                             .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
                             .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, edited.number)
                             .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, edited.type)
+                            .withValue(ContactsContract.CommonDataKinds.Phone.LABEL, if (edited.type == TypeSpinner.CUSTOM) edited.label.ifEmpty { null } else null)
                         ops.add(insertOp.build())
                     }
                 }
@@ -2482,7 +2463,7 @@ class ContactDetailsActivity : SimpleActivity() {
                             .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, pData.number)
                             .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, pData.type)
 
-                        if (pData.label.isNotBlank()) {
+                        if (pData.type == TypeSpinner.CUSTOM && pData.label.isNotBlank()) {
                             phoneBuilder.withValue(ContactsContract.CommonDataKinds.Phone.LABEL, pData.label)
                         }
                         ops.add(phoneBuilder.build())

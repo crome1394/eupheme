@@ -442,6 +442,8 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="status_full_screen_off">Not allowed: incoming calls may only show as a notification</string>
     <string name="status_overlay">Display over other apps</string>
     <string name="status_overlay_off">Not allowed: needed for the floating call button</string>
+    <string name="custom_label">Custom label</string>
+    <string name="custom_label_option">Custom label…</string>
     <string name="status_battery">Battery optimisation</string>
     <string name="status_battery_ok">Unrestricted: background updates run on time</string>
     <string name="status_battery_default_app">Unrestricted: Android sets this for the default phone app</string>
