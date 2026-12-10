@@ -1,5 +1,7 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.VoicemailApp
+import com.google.android.material.tabs.TabLayout
 import org.fossify.commons.extensions.applyColorFilter
 import android.view.View
 import com.novadial.phone.helpers.ContactLabels
@@ -73,6 +75,9 @@ class MainActivity : SimpleActivity() {
     private var werePermissionsHandled = false
     private var launchedDialer = false
     private var storedShowTabs = 0
+    // The optional last tab that opens a visual voicemail app; it is never left selected.
+    private var voicemailTab: TabLayout.Tab? = null
+    private var storedVoicemailApp = ""
     private var storedFontSize = 0
     private var storedStartNameWithSurname = false
     var cachedContacts = ArrayList<Contact>()
@@ -142,6 +147,7 @@ class MainActivity : SimpleActivity() {
             System.exit(0)
             return
         }
+        if (storedVoicemailApp != config.voicemailApp) refreshVoicemailTab()
 
         updateMenuColors()
         val properPrimaryColor = getNovaAccentColor()
@@ -401,6 +407,7 @@ class MainActivity : SimpleActivity() {
                 }
             }
         }
+        if (voicemailTab != null) icons.add(R.drawable.ic_voicemail_vector)
         return icons
     }
 
@@ -420,6 +427,7 @@ class MainActivity : SimpleActivity() {
                 }
             }
         }
+        if (voicemailTab != null) icons.add(R.drawable.ic_voicemail_vector)
         return icons
     }
 
@@ -493,6 +501,10 @@ class MainActivity : SimpleActivity() {
                 colorTab(it.customView, false, getDeselectedTabDrawableIds()[it.position], it.position)
             },
             tabSelectedAction = {
+                if (it == voicemailTab) {
+                    openVoicemailApp()
+                    return@onTabSelectionChanged
+                }
                 getCurrentFragment()?.onSearchQueryChanged(binding.mainMenu.getCurrentQuery())
                 binding.viewPager.currentItem = it.position
                 colorTab(it.customView, true, getSelectedTabDrawableIds()[it.position], it.position)
@@ -504,9 +516,38 @@ class MainActivity : SimpleActivity() {
             }
         )
 
-        binding.mainTabsHolder.beGoneIf(binding.mainTabsHolder.tabCount == 1)
+        voicemailTab = null
+        refreshVoicemailTab()
         storedShowTabs = config.showTabs
         storedStartNameWithSurname = config.startNameWithSurname
+    }
+
+    /** Adds, keeps or removes the Voicemail tab as Settings says. */
+    private fun refreshVoicemailTab() {
+        storedVoicemailApp = config.voicemailApp
+        val wanted = config.voicemailApp.isNotEmpty()
+        voicemailTab?.let { if (!wanted) binding.mainTabsHolder.removeTab(it) }
+        if (!wanted) {
+            voicemailTab = null
+        } else if (voicemailTab == null) {
+            voicemailTab = binding.mainTabsHolder.newTab().setCustomView(R.layout.bottom_tablayout_item).apply {
+                customView?.findViewById<ImageView>(R.id.tab_item_icon)?.setImageDrawable(
+                    resources.getColoredDrawableWithColor(R.drawable.ic_voicemail_vector, getProperTextColor())
+                )
+                customView?.findViewById<TextView>(R.id.tab_item_label)?.text = getString(R.string.voicemail_tab)
+                AutofitHelper.create(customView?.findViewById(R.id.tab_item_label))
+            }
+            binding.mainTabsHolder.addTab(voicemailTab!!, false)
+        }
+        binding.mainTabsHolder.beGoneIf(binding.mainTabsHolder.tabCount == 1)
+        setupTabColors()
+    }
+
+    /** Opens the voicemail app, and puts the selection back on the tab that is showing. */
+    private fun openVoicemailApp() {
+        val intent = VoicemailApp.launchIntent(this)
+        if (intent == null) toast(R.string.voicemail_app_missing) else startActivity(intent)
+        binding.mainTabsHolder.post { binding.mainTabsHolder.getTabAt(binding.viewPager.currentItem)?.select() }
     }
 
     private fun getTabIcon(position: Int): Drawable {

@@ -442,6 +442,10 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="status_full_screen_off">Not allowed: incoming calls may only show as a notification</string>
     <string name="status_overlay">Display over other apps</string>
     <string name="status_overlay_off">Not allowed: needed for the floating call button</string>
+    <string name="visual_voicemail_tab">Visual voicemail tab</string>
+    <string name="voicemail_tab">Voicemail</string>
+    <string name="voicemail_tab_off">Off</string>
+    <string name="voicemail_app_missing">The voicemail app is not installed</string>
     <string name="custom_label">Custom label</string>
     <string name="custom_label_option">Custom label…</string>
     <string name="status_battery">Battery optimisation</string>

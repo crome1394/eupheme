@@ -12,6 +12,7 @@ import com.novadial.phone.helpers.SettingsTabs
 import com.novadial.phone.helpers.StatusChecks
 import com.novadial.phone.helpers.ContactSections
 import com.novadial.phone.helpers.ContactApps
+import com.novadial.phone.helpers.VoicemailApp
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_EMAIL
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_PHONE
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_COMPANY
@@ -153,6 +154,7 @@ class SettingsActivity : SimpleActivity() {
         setupManageShownTabs()
         setupDefaultTab()
         setupVideoCallApp()
+        setupVoicemailApp()
         setupOnContactClick()
         setupDialPadOpen()
         setupGroupSubsequentCalls()
@@ -629,6 +631,25 @@ class SettingsActivity : SimpleActivity() {
     private fun setupManageShownTabs() {
         binding.settingsManageTabsHolder.setOnClickListener {
             ManageVisibleTabsDialog(this)
+        }
+    }
+
+    private fun setupVoicemailApp() {
+        binding.settingsVoicemailApp.text = VoicemailApp.label(this)
+        binding.settingsVoicemailAppHolder.setOnClickListener {
+            ensureBackgroundThread {
+                val apps = VoicemailApp.installed(this)
+                runOnUiThread {
+                    // "Off" first, then the apps; the Voicemail tab opens the one chosen.
+                    val choices = listOf("") + apps.map { it.first }
+                    val titles = listOf(getString(R.string.voicemail_tab_off)) + apps.map { it.second }
+                    val items = ArrayList(titles.mapIndexed { index, title -> RadioItem(index, title) })
+                    RadioGroupDialog(this@SettingsActivity, items, choices.indexOf(config.voicemailApp).coerceAtLeast(0)) {
+                        config.voicemailApp = choices[it as Int]
+                        binding.settingsVoicemailApp.text = VoicemailApp.label(this)
+                    }
+                }
+            }
         }
     }
 

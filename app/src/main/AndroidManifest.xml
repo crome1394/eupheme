@@ -71,6 +71,12 @@
             <data android:mimeType="vnd.android.cursor.item/contact" />
         </intent>
 
+        <!-- Settings > Visual voicemail tab: list the apps it can open -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+
         <!-- Required for loading contact accounts -->
         <intent>
             <action android:name="android.accounts.AccountAuthenticator" />

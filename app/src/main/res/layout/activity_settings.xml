@@ -514,6 +514,29 @@
             </RelativeLayout>
 
             <RelativeLayout
+                android:id="@+id/settings_voicemail_app_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_voicemail_app_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/visual_voicemail_tab" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_voicemail_app"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_voicemail_app_label"
+                    tools:text="@string/voicemail_tab_off" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
                 android:id="@+id/settings_video_call_app_holder"
                 style="@style/SettingsHolderTextViewStyle"
                 android:layout_width="match_parent"

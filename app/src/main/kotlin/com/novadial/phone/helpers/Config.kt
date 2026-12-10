@@ -119,6 +119,10 @@ class Config(context: Context) : BaseConfig(context) {
     var videoCallApp: String
         get() = prefs.getString(VIDEO_CALL_APP, ContactApps.ASK) ?: ContactApps.ASK
         set(videoCallApp) = prefs.edit().putString(VIDEO_CALL_APP, videoCallApp).apply()
+    // The app the Voicemail tab opens (a package name); empty: no Voicemail tab.
+    var voicemailApp: String
+        get() = prefs.getString(VOICEMAIL_APP, "") ?: ""
+        set(voicemailApp) = prefs.edit().putString(VOICEMAIL_APP, voicemailApp).apply()
     // Contacts tab: contacts grouped under their company's name.
     var groupByCompany: Boolean
         get() = prefs.getBoolean(GROUP_BY_COMPANY, false)
