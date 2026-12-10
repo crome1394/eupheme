@@ -2,7 +2,7 @@
 
 ## Eupheme
 
-### Unreleased
+### 0.1.2 - 2026-12-09
 - From NovaDial: contacts kept in private phone storage can be opened, starred and deleted.
 - Contact editor: "Custom label…" in every type picker, for a label of your own (like Other with a name in Davit).
 - Contact editor: each number, email and other value has the full width, with its type above it.
