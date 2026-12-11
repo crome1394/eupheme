@@ -2,7 +2,7 @@
 
 ## Eupheme
 
-### Unreleased
+### 0.1.4 - 2026-12-10
 - From NovaDial 1.9.0: the caller name your carrier sends (CNAP) on the incoming call screen; deleting a contact from the list deletes the whole contact.
 
 ### 0.1.3 - 2026-12-09

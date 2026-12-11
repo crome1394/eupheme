@@ -4,7 +4,7 @@ Eupheme is its own app (name, app id, icon, signing key, versions) kept as a git
 
 | Branch | Is |
 |---|---|
-| `main` | Eupheme. Releases are tagged here (`v0.1.3`) |
+| `main` | Eupheme. Releases are tagged here (`v0.1.4`) |
 | `upstream-main` | A copy of NovaDial's `main`, never changed by hand |
 | `feature/*`, `fix/*` | Work in progress |
 
