@@ -249,7 +249,7 @@ class AboutActivity : BaseComposeActivity() {
                         SettingsListItem(
                             tint = SimpleTheme.colorScheme.onSurface,
                             click = ::onVersionClick,
-                            text = "Eupheme ${BuildConfig.VERSION_NAME}, based on NovaDial 1.8.1",
+                            text = "Eupheme ${BuildConfig.VERSION_NAME}, based on NovaDial 1.9.0",
                             description = BuildConfig.APPLICATION_ID,
                             icon = R.drawable.ic_info_outline_vector,
                             maxLines = 2,

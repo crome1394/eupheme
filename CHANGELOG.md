@@ -2,6 +2,9 @@
 
 ## Eupheme
 
+### Unreleased
+- From NovaDial 1.9.0: the caller name your carrier sends (CNAP) on the incoming call screen; deleting a contact from the list deletes the whole contact.
+
 ### 0.1.3 - 2026-12-09
 - Voicemail tab: Settings → General → Visual voicemail tab adds a tab that opens the app you choose, such as a carrier's visual voicemail app.
 
