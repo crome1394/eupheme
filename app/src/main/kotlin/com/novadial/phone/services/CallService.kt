@@ -18,6 +18,7 @@ import com.novadial.phone.helpers.CallAudioManager
 import com.novadial.phone.helpers.CallManager
 import com.novadial.phone.helpers.CallManagerListener
 import com.novadial.phone.helpers.CallNotificationManager
+import com.novadial.phone.helpers.CallerIdNames
 import com.novadial.phone.helpers.ContactsCache
 import com.novadial.phone.helpers.MissedCallNotifier
 import com.novadial.phone.helpers.NoCall
@@ -137,6 +138,8 @@ class CallService : InCallService() {
         super.onCallRemoved(call)
         call.unregisterCallback(callListener)
         RingtoneVolumeHelper.handleCallRemoved(this, call)
+        // The call log doesn't keep the network's caller ID name: save it for Recents.
+        CallerIdNames.remember(this, call)
 
         // If the call that was removed was ringing (call-waiting), stop the tone.
         // This is a safety net: CallActivity also stops it, but may be backgrounded.

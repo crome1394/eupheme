@@ -20,7 +20,7 @@ import android.telecom.TelecomManager
 
 // Adding Logic for Caller Name Presentation 
 
-private fun getCnapName(call: Call?): String {
+internal fun getCnapName(call: Call?): String {
     val details = call?.details ?: return ""
 
     val callerName = details.callerDisplayName.orEmpty().trim()
