@@ -78,6 +78,7 @@ class MainActivity : SimpleActivity() {
     // The optional last tab that opens a visual voicemail app; it is never left selected.
     private var voicemailTab: TabLayout.Tab? = null
     private var storedVoicemailApp = ""
+    private var storedShowEveryCall = false
     private var storedFontSize = 0
     private var storedStartNameWithSurname = false
     var cachedContacts = ArrayList<Contact>()
@@ -148,6 +149,12 @@ class MainActivity : SimpleActivity() {
             return
         }
         if (storedVoicemailApp != config.voicemailApp) refreshVoicemailTab()
+        // Settings' "Group subsequent calls" switch changes how Recents lists calls.
+        if (storedShowEveryCall != config.showEveryCall) {
+            storedShowEveryCall = config.showEveryCall
+            refreshMenuItems()
+            getRecentsFragment()?.refreshItems(invalidate = true)
+        }
 
         updateMenuColors()
         val properPrimaryColor = getNovaAccentColor()
@@ -284,6 +291,7 @@ class MainActivity : SimpleActivity() {
                     R.id.clear_call_history -> clearCallHistory()
                     R.id.show_every_call -> {
                         config.showEveryCall = !config.showEveryCall
+                        storedShowEveryCall = config.showEveryCall
                         menuItem.isChecked = config.showEveryCall
                         getRecentsFragment()?.refreshItems(invalidate = true)
                     }
@@ -520,6 +528,7 @@ class MainActivity : SimpleActivity() {
         refreshVoicemailTab()
         storedShowTabs = config.showTabs
         storedStartNameWithSurname = config.startNameWithSurname
+        storedShowEveryCall = config.showEveryCall
     }
 
     /** Adds, keeps or removes the Voicemail tab as Settings says. */
