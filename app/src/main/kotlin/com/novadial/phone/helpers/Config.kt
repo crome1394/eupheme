@@ -107,14 +107,25 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(SHOW_TABS, ALL_TABS_MASK)
         set(showTabs) = prefs.edit().putInt(SHOW_TABS, showTabs).apply()
 
+    // Recents: one row per person with their latest call (on) or every call on its own row (off).
     var groupSubsequentCalls: Boolean
-        get() = prefs.getBoolean(GROUP_SUBSEQUENT_CALLS, true)
+        get() {
+            // Eupheme 0.1.x kept Recents' "Show every call" as its own setting: carry it over once.
+            if (prefs.contains(SHOW_EVERY_CALL)) {
+                val group = !prefs.getBoolean(SHOW_EVERY_CALL, false)
+                prefs.edit().putBoolean(GROUP_SUBSEQUENT_CALLS, group).remove(SHOW_EVERY_CALL).apply()
+                return group
+            }
+            return prefs.getBoolean(GROUP_SUBSEQUENT_CALLS, true)
+        }
         set(groupSubsequentCalls) = prefs.edit().putBoolean(GROUP_SUBSEQUENT_CALLS, groupSubsequentCalls).apply()
 
-    // Recents: every call on its own row instead of one row per person with their latest call.
+    // Recents' "Show every call" menu item: the same setting, seen from the other side.
     var showEveryCall: Boolean
-        get() = prefs.getBoolean(SHOW_EVERY_CALL, false)
-        set(showEveryCall) = prefs.edit().putBoolean(SHOW_EVERY_CALL, showEveryCall).apply()
+        get() = !groupSubsequentCalls
+        set(showEveryCall) {
+            groupSubsequentCalls = !showEveryCall
+        }
     // Which app the video call button uses: ContactApps.ASK, ContactApps.PHONE or an app's package name.
     var videoCallApp: String
         get() = prefs.getString(VIDEO_CALL_APP, ContactApps.ASK) ?: ContactApps.ASK
