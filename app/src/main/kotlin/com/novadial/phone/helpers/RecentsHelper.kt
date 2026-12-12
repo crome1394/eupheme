@@ -461,6 +461,7 @@ class RecentsHelper(private val context: Context) {
     ): List<RecentCall> {
         val startTime = System.currentTimeMillis()
         Log.d(TAG, "[AGG_START] Starting aggregated query with limit=$limit")
+        val callerIdName = CallerIdNames.load(context)
 
         if (!context.hasPermission(PERMISSION_READ_CALL_LOG)) {
             return emptyList()
@@ -589,7 +590,8 @@ class RecentsHelper(private val context: Context) {
                         }
                 }
                 if (name.isNullOrBlank() || name == "-1") {
-                    name = if (isUnknownNumber) context.getString(R.string.unknown) else number.orEmpty()
+                    // Not in the contacts: the caller ID name the network sent, if any.
+                    name = if (isUnknownNumber) context.getString(R.string.unknown) else callerIdName(number) ?: number.orEmpty()
                 }
                 // ────────────────────────────────────────────────────────────────────
 
@@ -753,6 +755,7 @@ class RecentsHelper(private val context: Context) {
         val seenIds = HashSet<Int>()
         val contactsNumbersMap = HashMap<String, String>()
         val contactPhotosMap = HashMap<String, String>()
+        val callerIdName = CallerIdNames.load(context)
 
         val projection = arrayOf(
             Calls._ID,
@@ -841,6 +844,11 @@ class RecentsHelper(private val context: Context) {
                             }?.name ?: number
                         }
                     }
+                }
+
+                if (name == number && !isUnknownNumber) {
+                    // Not in the contacts: the caller ID name the network sent, if any.
+                    name = callerIdName(number) ?: name
                 }
 
                 if (name.isEmpty() || name == "-1") {
@@ -1010,7 +1018,9 @@ class RecentsHelper(private val context: Context) {
                     name = matchingContact?.getNameToDisplay(context)
                 }
                 if (name.isNullOrBlank() || name == "-1") {
-                    name = if (isUnknownNumber) context.getString(R.string.unknown) else number.orEmpty()
+                    // Not in the contacts: the caller ID name the network sent, if any.
+                    name = if (isUnknownNumber) context.getString(R.string.unknown)
+                    else CallerIdNames.load(context)(number) ?: number.orEmpty()
                 }
 
                 // The contact's current photo first; the call log's cached one can be stale.
