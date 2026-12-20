@@ -67,6 +67,12 @@ class CallService : InCallService() {
 
     // Per-call Call.Callback: handles ringtone volume changes and immediate notification updates.
     private val callListener = object : Call.Callback() {
+        override fun onDetailsChanged(call: Call, details: Call.Details) {
+            super.onDetailsChanged(call, details)
+            // The caller ID name can arrive after the call does, and may be gone once it ends.
+            CallerIdNames.remember(this@CallService, call)
+        }
+
         override fun onStateChanged(call: Call, state: Int) {
             super.onStateChanged(call, state)
             RingtoneVolumeHelper.handleCallStateChanged(this@CallService, call)
@@ -102,6 +108,7 @@ class CallService : InCallService() {
         CallManager.onCallAdded(call)
         CallManager.inCallService = this
         call.registerCallback(callListener)
+        CallerIdNames.remember(this, call)
         RingtoneVolumeHelper.handleCallStateChanged(this, call)
 
         callNotificationManager.setupNotification()

@@ -2,6 +2,7 @@ package com.novadial.phone.helpers
 
 import android.content.Context
 import android.telecom.Call
+import android.util.Log
 
 /**
  * The caller ID name the network sends with a call (CNAP) only exists while the call is up: Android
@@ -9,6 +10,7 @@ import android.telecom.Call
  * name callers who aren't in the contacts.
  */
 object CallerIdNames {
+    private const val TAG = "CallerIdNames"
     private const val PREFS = "caller_id_names"
     private const val MAX_NAMES = 300
 
@@ -22,9 +24,16 @@ object CallerIdNames {
 
     /** Saves the caller ID name of [call], if the network sent one. */
     fun remember(context: Context, call: Call) {
-        val name = getCnapName(call).ifEmpty { return }
-        val key = key(call.details?.handle?.schemeSpecificPart) ?: return
+        val details = call.details
+        val name = getCnapName(call)
+        // Whether a name came, never the name or number: enough to tell a carrier that sends none
+        // from a name that was missed.
+        Log.d(TAG, "caller ID name: ${if (name.isEmpty()) "none" else "present"}, presentation ${details?.callerDisplayNamePresentation}")
+        if (name.isEmpty()) return
+        val key = key(details?.handle?.schemeSpecificPart) ?: return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Called on every change to the call: write only when the name is new.
+        if (prefs.getString(key, null)?.substringAfter('\n') == name) return
         val editor = prefs.edit().putString(key, "${System.currentTimeMillis()}\n$name")
 
         // Keep the newest MAX_NAMES; the oldest go first.
