@@ -5,6 +5,8 @@
 ### Unreleased
 - Fixed: Settings → "Group subsequent calls" did nothing. It is now the same setting as Recents ⋮ "Show every call" (switch off = every call on its own row).
 - Recents keeps the caller name your carrier sends (CNAP) for numbers that aren't in your contacts, and search finds it.
+- Recents shows which of a contact's numbers a call was on, under the name: its label, the number, or both (Settings → Calls). The label never appeared before when the call log wrote the number differently from the contact.
+- Favourites from your CardDAV server (the `starred` category) also get Android's star, so Android Auto and other apps that only read the star show the same favourites.
 
 ### 0.1.4 - 2026-12-10
 - From NovaDial 1.9.0: the caller name your carrier sends (CNAP) on the incoming call screen; deleting a contact from the list deletes the whole contact.
