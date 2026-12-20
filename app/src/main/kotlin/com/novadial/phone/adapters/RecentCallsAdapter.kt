@@ -1,5 +1,8 @@
 package com.novadial.phone.adapters
 
+import com.novadial.phone.helpers.NUMBER_DETAIL_BOTH
+import com.novadial.phone.helpers.NUMBER_DETAIL_LABEL
+import com.novadial.phone.helpers.NUMBER_DETAIL_NUMBER
 import com.novadial.phone.helpers.SpamReports
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -496,6 +499,17 @@ class RecentCallsAdapter(
         selectedKeys.remove(callId)
     }
 
+    private fun numberDetail(call: RecentCall, formatPhoneNumbers: Boolean): String {
+        val label = call.specificType.trim()
+        val number = call.specificNumber.trim().let { if (it.isNotEmpty() && formatPhoneNumbers) it.formatPhoneNumber() else it }
+        return when (activity.config.recentsNumberDetail) {
+            NUMBER_DETAIL_LABEL -> label
+            NUMBER_DETAIL_NUMBER -> number
+            NUMBER_DETAIL_BOTH -> listOf(label, number).filter { it.isNotEmpty() }.joinToString(" · ")
+            else -> ""
+        }
+    }
+
     private inner class RecentCallViewHolder(val binding: ItemRecentCallBinding) : ViewHolder(binding.root) {
         fun bind(call: RecentCall) = bindView(
             item = call,
@@ -530,8 +544,6 @@ class RecentCallsAdapter(
                         .orEmpty()
 
                     nameToShow = SpannableString("$name$typePart$numPart")
-                } else if (call.specificType.isNotBlank()) {
-                    nameToShow = SpannableString("$name - ${call.specificType}")
                 }
 
                 if (textToHighlight.isNotEmpty() && nameToShow.contains(textToHighlight, true)) {
@@ -569,6 +581,15 @@ class RecentCallsAdapter(
                     setTextColor(textColor)
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize)
                     isSelected = true
+                }
+
+                // Which of the contact's numbers the call was on, under the name.
+                itemRecentsNumberDetail.apply {
+                    val detail = if (refreshItemsListener == null) "" else numberDetail(call, formatPhoneNumbers)
+                    text = detail
+                    setTextColor(secondaryTextColor)
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.8f)
+                    beVisibleIf(detail.isNotEmpty())
                 }
 
                 itemRecentsDateTime.apply {

@@ -27,6 +27,12 @@ class RecentsHelper(private val context: Context) {
         private const val COMPARABLE_PHONE_NUMBER_LENGTH = 9
         const val QUERY_LIMIT = 100
         private const val TAG = "RecentsHelper_Perf"
+
+        /** The last digits of a number, to match one written in another format; null for short codes. */
+        internal fun numberSuffix(number: String?): String? {
+            val digits = number?.filter { it.isDigit() } ?: return null
+            return if (digits.length >= COMPARABLE_PHONE_NUMBER_LENGTH) digits.takeLast(COMPARABLE_PHONE_NUMBER_LENGTH) else null
+        }
     }
 
     private val contentUri = Calls.CONTENT_URI
@@ -498,6 +504,10 @@ class RecentsHelper(private val context: Context) {
         // For contacts with multiple numbers
         val numbersToContactIDMap = HashMap<String, Int>()
         val numbersToTypeAndLabelMap = HashMap<String, Pair<Int, String>>()
+        // The same two, by the number's last digits: the call log keeps "+13305551234" while the
+        // contact may hold "+1 330-555-1234" and no normalized form (common for CardDAV contacts).
+        val suffixToContactIDMap = HashMap<String, Int>()
+        val suffixToTypeAndLabelMap = HashMap<String, Pair<Int, String>>()
 
         val mapStartTime = System.currentTimeMillis()
         contacts.forEach { contact ->
@@ -525,6 +535,10 @@ class RecentsHelper(private val context: Context) {
                 if (contact.phoneNumbers.size > 1) {
                     numbersToContactIDMap[pn.value]           = contact.contactId
                     numbersToContactIDMap[pn.normalizedNumber] = contact.contactId
+                    numberSuffix(pn.value)?.let { suffix ->
+                        suffixToContactIDMap[suffix] = contact.contactId
+                        suffixToTypeAndLabelMap[suffix] = Pair(pn.type, pn.label)
+                    }
                 }
             }
         }
@@ -617,9 +631,11 @@ class RecentsHelper(private val context: Context) {
 
                 var specificNumber = ""
                 var specificType   = ""
-                val contactIdWithMultipleNumbers = numbersToContactIDMap[number]
+                val suffix = numberSuffix(number)
+                val contactIdWithMultipleNumbers = numbersToContactIDMap[number] ?: suffix?.let { suffixToContactIDMap[it] }
                 if (contactIdWithMultipleNumbers != null) {
-                    val typeAndLabel = numbersToTypeAndLabelMap[number]
+                    val typeAndLabel = numbersToTypeAndLabelMap[number]?.takeIf { numbersToContactIDMap[number] != null }
+                        ?: suffix?.let { suffixToTypeAndLabelMap[it] }
                     if (typeAndLabel != null) {
                         specificNumber = number.orEmpty()
                         specificType   = context.getPhoneNumberTypeText(typeAndLabel.first, typeAndLabel.second)
@@ -795,6 +811,7 @@ class RecentsHelper(private val context: Context) {
             contact.phoneNumbers.forEach { phoneNumber ->
                 numbersToContactIDMap[phoneNumber.value] = contact.contactId
                 numbersToContactIDMap[phoneNumber.normalizedNumber] = contact.contactId
+                numberSuffix(phoneNumber.value)?.let { numbersToContactIDMap[it] = contact.contactId }
             }
         }
 
@@ -870,10 +887,13 @@ class RecentsHelper(private val context: Context) {
                 var specificNumber = ""
                 var specificType = ""
 
-                val contactIdWithMultipleNumbers = numbersToContactIDMap[number]
+                val suffix = numberSuffix(number)
+                val contactIdWithMultipleNumbers = numbersToContactIDMap[number] ?: suffix?.let { numbersToContactIDMap[it] }
                 if (contactIdWithMultipleNumbers != null) {
                     val specificPhoneNumber =
-                        contacts.firstOrNull { it.contactId == contactIdWithMultipleNumbers }?.phoneNumbers?.firstOrNull { it.value == number }
+                        contacts.firstOrNull { it.contactId == contactIdWithMultipleNumbers }?.phoneNumbers?.firstOrNull {
+                            it.value == number || (suffix != null && numberSuffix(it.value) == suffix)
+                        }
                     if (specificPhoneNumber != null) {
                         specificNumber = specificPhoneNumber.value
                         specificType = context.getPhoneNumberTypeText(specificPhoneNumber.type, specificPhoneNumber.label)
