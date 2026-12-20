@@ -63,6 +63,48 @@ object StarredGroups {
         emptySet()
     }
 
+    /**
+     * Gives the STARRED flag to every contact in a "starred" group that lacks it. Apps that read only
+     * the flag, like Android Auto's phone screen and other dialers, then show the same favourites as
+     * this app. Only adds stars: a contact keeps its star when the server drops the category, as it
+     * still counts as a favourite here. Written as a sync adapter, since the flag is not part of the
+     * vCard and marking the cards dirty would only make DAVx5 upload them again unchanged.
+     * Returns how many contacts were starred.
+     */
+    fun starGroupMembers(context: Context, groupStarred: Set<Long>): Int {
+        if (groupStarred.isEmpty()) return 0
+        val unstarred = ArrayList<Long>()
+        try {
+            context.contentResolver.query(
+                ContactsContract.Contacts.CONTENT_URI,
+                arrayOf(ContactsContract.Contacts._ID),
+                "${ContactsContract.Contacts.STARRED} = 0 AND ${ContactsContract.Contacts._ID} IN (${groupStarred.joinToString()})",
+                null,
+                null
+            )?.use { cursor -> while (cursor.moveToNext()) unstarred.add(cursor.getLong(0)) }
+            if (unstarred.isEmpty()) return 0
+            // On the raw contacts: the provider marks them dirty when the aggregate is updated, even
+            // for a sync adapter. The aggregate is starred when any of its raw contacts is.
+            val uri = RawContacts.CONTENT_URI.buildUpon()
+                .appendQueryParameter(ContactsContract.CALLER_IS_SYNCADAPTER, "true")
+                .build()
+            val values = ContentValues().apply { put(RawContacts.STARRED, 1) }
+            context.contentResolver.update(
+                uri,
+                values,
+                "${RawContacts.CONTACT_ID} IN (${unstarred.joinToString()}) AND ${RawContacts.DELETED} = 0",
+                null
+            )
+            return unstarred.size
+        } catch (ignored: SecurityException) {
+            return 0
+        } catch (ignored: SQLException) {
+            return 0
+        } catch (ignored: IllegalArgumentException) {
+            return 0
+        }
+    }
+
     fun isInStarredGroup(context: Context, contactId: Long): Boolean = contactId in groupStarredContactIds(context)
 
     /** Stars or unstars a contact: the STARRED flag, plus the "starred" group of each account it is in. */

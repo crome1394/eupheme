@@ -14,6 +14,7 @@ import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.helpers.ContactsHelper
 import org.fossify.commons.helpers.MyContactsContentProvider
 import org.fossify.commons.helpers.PERMISSION_READ_CONTACTS
+import org.fossify.commons.helpers.PERMISSION_WRITE_CONTACTS
 import org.fossify.commons.helpers.SMT_PRIVATE
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.PhoneNumber
@@ -77,6 +78,10 @@ object ContactsCache {
 
                 // Contacts in a "starred" group (the CardDAV favourite) are favourites too.
                 val groupStarred = StarredGroups.groupStarredContactIds(context)
+                // Copy that onto the STARRED flag, which is all Android Auto and other dialers read.
+                if (context.hasPermission(PERMISSION_WRITE_CONTACTS)) {
+                    StarredGroups.starGroupMembers(context, groupStarred)
+                }
                 val deduplicated = ArrayList(mergeAndDeduplicateContacts(allRaw).map {
                     if (it.starred != 1 && it.contactId.toLong() in groupStarred) it.copy(starred = 1) else it
                 })
