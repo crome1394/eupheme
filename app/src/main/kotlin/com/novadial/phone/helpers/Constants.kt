@@ -8,6 +8,13 @@ import org.fossify.commons.helpers.TAB_FAVORITES
 const val SPEED_DIAL = "speed_dial"
 const val REMEMBER_SIM_PREFIX = "remember_sim_"
 const val GROUP_SUBSEQUENT_CALLS = "group_subsequent_calls"
+const val RECENTS_NUMBER_DETAIL = "recents_number_detail"
+
+// What Recents shows under the name of a contact with several numbers: which one the call was on.
+const val NUMBER_DETAIL_NONE = 0
+const val NUMBER_DETAIL_LABEL = 1
+const val NUMBER_DETAIL_NUMBER = 2
+const val NUMBER_DETAIL_BOTH = 3
 const val SHOW_EVERY_CALL = "show_every_call"
 const val VIDEO_CALL_APP = "video_call_app"
 const val VOICEMAIL_APP = "voicemail_app"

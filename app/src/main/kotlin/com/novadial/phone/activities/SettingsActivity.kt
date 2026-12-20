@@ -8,6 +8,10 @@ import org.fossify.commons.extensions.canUseFullScreenIntent
 import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import android.view.View
+import com.novadial.phone.helpers.NUMBER_DETAIL_BOTH
+import com.novadial.phone.helpers.NUMBER_DETAIL_LABEL
+import com.novadial.phone.helpers.NUMBER_DETAIL_NONE
+import com.novadial.phone.helpers.NUMBER_DETAIL_NUMBER
 import com.novadial.phone.helpers.SettingsTabs
 import com.novadial.phone.helpers.StatusChecks
 import com.novadial.phone.helpers.ContactSections
@@ -158,6 +162,7 @@ class SettingsActivity : SimpleActivity() {
         setupOnContactClick()
         setupDialPadOpen()
         setupGroupSubsequentCalls()
+        setupRecentsNumberDetail()
         setupFrequentContactsShortcuts()
         setupStartNameWithSurname()
         setupShowContactsWithoutNumbers()
@@ -736,6 +741,27 @@ class SettingsActivity : SimpleActivity() {
             settingsGroupSubsequentCallsHolder.setOnClickListener {
                 settingsGroupSubsequentCalls.toggle()
                 config.groupSubsequentCalls = settingsGroupSubsequentCalls.isChecked
+            }
+        }
+    }
+
+    private fun setupRecentsNumberDetail() {
+        val labels = listOf(
+            NUMBER_DETAIL_NONE to R.string.recents_number_detail_none,
+            NUMBER_DETAIL_LABEL to R.string.recents_number_detail_label,
+            NUMBER_DETAIL_NUMBER to R.string.recents_number_detail_number,
+            NUMBER_DETAIL_BOTH to R.string.recents_number_detail_both
+        )
+        fun show() {
+            val label = labels.firstOrNull { it.first == config.recentsNumberDetail }?.second ?: R.string.recents_number_detail_label
+            binding.settingsRecentsNumberDetail.text = getString(label)
+        }
+        show()
+        binding.settingsRecentsNumberDetailHolder.setOnClickListener {
+            val items = ArrayList(labels.map { RadioItem(it.first, getString(it.second)) })
+            RadioGroupDialog(this@SettingsActivity, items, config.recentsNumberDetail) {
+                config.recentsNumberDetail = it as Int
+                show()
             }
         }
     }

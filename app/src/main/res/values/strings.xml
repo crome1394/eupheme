@@ -310,6 +310,11 @@ Tap Download to open the official scrcpy v%1$s release page and download the fil
     <string name="show_every_call">Show every call</string>
     <string name="see_all_calls">See all</string>
     <string name="video_call_app">Video call button uses</string>
+    <string name="recents_number_detail">Call history: show which of a contact\'s numbers</string>
+    <string name="recents_number_detail_none">Nothing</string>
+    <string name="recents_number_detail_label">The number\'s label</string>
+    <string name="recents_number_detail_number">The number</string>
+    <string name="recents_number_detail_both">The label and the number</string>
     <string name="video_call_carrier">Phone (carrier video)</string>
     <string name="video_call_ask">Ask each time</string>
     <string name="contact_sections">Contact screen sections</string>
