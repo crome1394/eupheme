@@ -12,6 +12,8 @@ import com.novadial.phone.R
 import com.novadial.phone.databinding.ActivityManageBlockedNumbersBinding
 import com.novadial.phone.databinding.ItemBlockedNumberBinding
 import com.novadial.phone.extensions.config
+import com.novadial.phone.helpers.BlockedDates
+import java.text.DateFormat
 
 class ManageBlockedNumbersActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityManageBlockedNumbersBinding::inflate)
@@ -77,7 +79,10 @@ class ManageBlockedNumbersActivity : SimpleActivity() {
     private fun updateBlockedNumbers() {
         ensureBackgroundThread {
             getBlockedNumbersWithContact { numbers ->
-                blockedNumbers = numbers
+                // Only the default phone app can read the list; to others it looks empty.
+                if (isDefaultDialer()) BlockedDates.keepOnly(this, numbers.map { it.number })
+                // Newest first; those without a date last.
+                blockedNumbers = ArrayList(numbers.sortedByDescending { BlockedDates.get(this, it.number) ?: 0L })
                 runOnUiThread {
                     bindBlockedNumbers()
                 }
@@ -87,12 +92,15 @@ class ManageBlockedNumbersActivity : SimpleActivity() {
 
     private fun bindBlockedNumbers() {
         binding.blockedNumbersContainer.removeAllViews()
+        binding.blockedNumbersColumns.beVisibleIf(blockedNumbers.isNotEmpty())
         if (blockedNumbers.isEmpty()) {
             binding.manageBlockedNumbersEmpty.beVisible()
         } else {
             binding.manageBlockedNumbersEmpty.beGone()
             val textColor = getProperTextColor()
             val secondaryTextColor = textColor.adjustAlpha(0.7f)
+            binding.blockedNumbersColumnNumber.setTextColor(secondaryTextColor)
+            binding.blockedNumbersColumnDate.setTextColor(secondaryTextColor)
 
             for (blockedNumber in blockedNumbers) {
                 val itemBinding = ItemBlockedNumberBinding.inflate(layoutInflater, binding.blockedNumbersContainer, false)
@@ -109,7 +117,13 @@ class ManageBlockedNumbersActivity : SimpleActivity() {
                     itemBinding.blockedNumberContactName.beGone()
                 }
 
-                itemBinding.deleteBlockedNumberIcon.setOnClickListener {
+                itemBinding.blockedNumberDate.text = BlockedDates.get(this, blockedNumber.number)
+                    ?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(it) }
+                    ?: getString(R.string.blocked_date_unknown)
+                itemBinding.blockedNumberDate.setTextColor(secondaryTextColor)
+
+                itemBinding.unblockNumberButton.setTextColor(getProperPrimaryColor())
+                itemBinding.unblockNumberButton.setOnClickListener {
                     askConfirmDeleteBlockedNumber(blockedNumber)
                 }
 
@@ -122,7 +136,7 @@ class ManageBlockedNumbersActivity : SimpleActivity() {
         val message = String.format(getString(R.string.unblock_number_confirmation), blockedNumber.number)
         ConfirmationDialog(this, message) {
             ensureBackgroundThread {
-                deleteBlockedNumber(blockedNumber.number)
+                if (deleteBlockedNumber(blockedNumber.number)) BlockedDates.forget(this, blockedNumber.number)
                 updateBlockedNumbers()
             }
         }
@@ -139,7 +153,8 @@ class ManageBlockedNumbersActivity : SimpleActivity() {
                 val number = editText?.text?.toString()?.trim() ?: ""
                 if (number.isNotEmpty()) {
                     ensureBackgroundThread {
-                        addBlockedNumber(number)
+                        val isNew = blockedNumbers.none { it.number == number }
+                        if (addBlockedNumber(number) && isNew) BlockedDates.remember(this, number)
                         updateBlockedNumbers()
                     }
                 }

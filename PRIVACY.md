@@ -22,6 +22,7 @@ In its private storage, which other apps can't read:
 - your settings, including speed dial
 - a copy of your recent calls, so Recents opens quickly
 - names your carrier sent with calls, up to 300, so Recents can name numbers that aren't in your contacts
+- the numbers you block in Eupheme and when, since 0.1.7; unblocking one deletes its date
 - contacts you choose to save only in the app
 - call recordings, if you make any, and the number each belongs to
 - the spam list and your key for it, if you use them (the key is encrypted)

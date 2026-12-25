@@ -112,6 +112,33 @@
                 android:visibility="gone" />
 
             <LinearLayout
+                android:id="@+id/blocked_numbers_columns"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:visibility="gone">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/blocked_numbers_column_number"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/blocked_column_number"
+                    android:textSize="12sp" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/blocked_numbers_column_date"
+                    android:layout_width="@dimen/blocked_date_column_width"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="@dimen/unblock_column_width"
+                    android:text="@string/blocked_column_date"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/blocked_numbers_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
