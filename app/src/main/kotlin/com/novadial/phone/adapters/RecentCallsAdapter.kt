@@ -295,6 +295,7 @@ class RecentCallsAdapter(
         val callsToBlock = getSelectedItems()
         ContactBlocking.block(activity, callsToBlock.map { it.phoneNumber }) {
             finishActMode()
+            selectedKeys.clear()
             refreshItemsListener?.refreshItems()
         }
     }
@@ -438,6 +439,8 @@ class RecentCallsAdapter(
 
             setOnMenuItemClickListener { item ->
                 val callId = call.id
+                // A call whose Block or Delete was cancelled would still be selected, and be included in this one.
+                selectedKeys.clear()
                 when (item.itemId) {
                     R.id.cab_call -> {
                         executeItemMenuOperation(callId) {
