@@ -398,11 +398,11 @@ class ContactDetailsActivity : SimpleActivity() {
 
     private fun contactNumbers() = phoneNumbersList.map { it.number }
 
-    /** Block or Unblock in the menu, by whether all of the contact's numbers are blocked now. */
+    /** Block or Unblock in the menu, by whether any of the contact's numbers is blocked now. */
     private fun refreshBlockMenuItem() {
         val numbers = contactNumbers()
         ensureBackgroundThread {
-            val blocked = ContactBlocking.isBlocked(this, numbers)
+            val blocked = ContactBlocking.isAnyBlocked(this, numbers)
             runOnUiThread {
                 isContactBlocked = blocked
                 binding.contactDetailsToolbar.menu.findItem(R.id.action_block)?.apply {

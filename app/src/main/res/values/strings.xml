@@ -35,6 +35,9 @@
     <string name="block_all_numbers_confirmation">Block every number of %1$s?\n\n%2$s</string>
     <string name="block_only_this_number">Only this number: %s</string>
     <string name="block_all_numbers_of_contact">All %d numbers of this contact</string>
+    <string name="blocked_with_undo">Blocked. To unblock later: Settings → Manage blocked numbers</string>
+    <string name="undo_blocking">Undo</string>
+    <string name="numbers_unblocked">Unblocked</string>
     <string name="no_blocked_numbers_found">No blocked numbers found</string>
     <string name="unblock_number_confirmation">Are you sure you want to unblock %s?</string>
     <string name="add_a_blocked_number">Add a blocked number</string>
