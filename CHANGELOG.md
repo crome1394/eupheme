@@ -2,6 +2,9 @@
 
 ## Eupheme
 
+### Unreleased
+- The About screen is about Eupheme: what it adds, the fixes NovaDial has taken from it, and credit to NovaDial and Fossify.
+
 ### 0.1.5 - 2026-12-24
 - Fixed: the app could crash while Recents was on screen and contacts were reloading. During a call, Android then handed the call to the phone's built-in dialer.
 - Fixed: Settings → "Group subsequent calls" did nothing. It is now the same setting as Recents ⋮ "Show every call" (switch off = every call on its own row).

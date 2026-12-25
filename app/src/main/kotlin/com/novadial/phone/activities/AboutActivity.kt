@@ -37,6 +37,28 @@ class AboutActivity : BaseComposeActivity() {
     companion object {
         private const val EASTER_EGG_TIME_LIMIT = 3000L
         private const val EASTER_EGG_REQUIRED_CLICKS = 7
+
+        private const val EUPHEME_URL = "https://github.com/crome1394/eupheme"
+        private const val NOVADIAL_URL = "https://github.com/dhilipmpms/NovaDial"
+        private const val FOSSIFY_URL = "https://github.com/FossifyOrg/Phone"
+
+        private val EUPHEME_ADDS = listOf(
+            "Contact editor" to "Every field a contact can have, and saving changes only what you edited",
+            "Contact screen" to "Address with map, dates with age, notes, recent calls and call statistics",
+            "Contacts list" to "Group by company, filter by label, details under each name",
+            "Contact sync" to "Favourites and labels sync with any CardDAV server through DAVx5",
+            "Calls" to "Spam warnings from FTC reports, caller verification badge, choice of video call app",
+            "Recents" to "Which of a contact's numbers a call was on, and every call on its own row if you like",
+            "Settings" to "Tabs, and a Status page that finds what is missing and helps you fix it"
+        )
+
+        private val MERGED_UPSTREAM = listOf(
+            "Missed calls no longer come back after a reboot",
+            "Watches and other devices show the caller's name",
+            "The incoming call pop-up stays while the phone rings",
+            "Recents shows a contact's current photo",
+            "The favourite star stays in step with the contact"
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,19 +74,24 @@ class AboutActivity : BaseComposeActivity() {
                     title = context.getString(R.string.about),
                     goBack = ::finish
                 ) {
-                    // 1. Support Section
                     val faqItems = remember {
                         intent.getSerializableExtra(APP_FAQ) as? ArrayList<FAQItem>
                     }
-                    val setupFAQ = !faqItems.isNullOrEmpty()
 
+                    // 1. Eupheme
                     SettingsGroup(title = {
-                        SettingsTitleTextComponent(
-                            text = context.getString(R.string.support),
-                            modifier = titleStartPadding
-                        )
+                        SettingsTitleTextComponent(text = "Eupheme", modifier = titleStartPadding)
                     }) {
-                        if (setupFAQ) {
+                        SettingsListItem(
+                            tint = SimpleTheme.colorScheme.onSurface,
+                            text = "Phone and contacts in one app",
+                            description = "Dialer, call history, favourites and a full contact editor. No ads, no tracking, no account. Free software under the GNU GPL v3.",
+                            icon = R.drawable.ic_info_outline_vector
+                        )
+                        LinkRow("What's new", "Releases and changes", "$EUPHEME_URL/releases")
+                        LinkRow("Source code", EUPHEME_URL, EUPHEME_URL)
+
+                        if (!faqItems.isNullOrEmpty()) {
                             SettingsListItem(
                                 tint = SimpleTheme.colorScheme.onSurface,
                                 click = ::launchFAQActivity,
@@ -72,67 +99,45 @@ class AboutActivity : BaseComposeActivity() {
                                 icon = R.drawable.ic_help_outline_vector
                             )
                         }
-
-                        // Known Issues (pointing to NovaDial's issue tracker)
-                        SettingsListItem(
-                            tint = SimpleTheme.colorScheme.onSurface,
-                            click = {
-                                launchViewIntent("https://github.com/dhilipmpms/NovaDial/issues?q=is:open+is:issue+label:bug")
-                            },
-                            text = context.getString(R.string.known_issues),
-                            icon = R.drawable.ic_bug_report_outline_vector
-                        )
-
-                        // Branding text block replacing hello@fossify.org
-                        SettingsListItem(
-                            tint = SimpleTheme.colorScheme.onSurface,
-                            text = "NovaDial",
-                            description = "A fork of Fossify Phone with highly customized tuning and enhancements for general-purpose calling.",
-                            icon = R.drawable.ic_info_outline_vector
-                        )
                     }
 
-                    // 2. Credits Section
+                    // 2. What Eupheme adds to NovaDial
                     SettingsGroup(title = {
-                        SettingsTitleTextComponent(
-                            text = "Credits",
-                            modifier = titleStartPadding
-                        )
+                        SettingsTitleTextComponent(text = "What Eupheme adds", modifier = titleStartPadding)
+                    }) {
+                        EUPHEME_ADDS.forEach { (area, what) ->
+                            SettingsListItem(tint = SimpleTheme.colorScheme.onSurface, text = area, description = what)
+                        }
+                    }
+
+                    // 3. Fixes NovaDial has merged. Add one here once its pull request is merged.
+                    SettingsGroup(title = {
+                        SettingsTitleTextComponent(text = "Contributed to NovaDial", modifier = titleStartPadding)
                     }) {
                         SettingsListItem(
                             tint = SimpleTheme.colorScheme.onSurface,
-                            click = {
-                                launchViewIntent("https://github.com/FossifyOrg/Phone")
-                            },
-                            text = "Original Project",
-                            description = "https://github.com/FossifyOrg/Phone",
-                            icon = R.drawable.ic_github_vector
+                            text = "Fixes made for Eupheme, now in NovaDial too",
+                            description = MERGED_UPSTREAM.joinToString("\n") { "• $it" }
                         )
+                        LinkRow("All pull requests", "By crome1394, on GitHub", "$NOVADIAL_URL/pulls?q=is:pr+author:crome1394")
+                    }
 
+                    // 4. Credits
+                    SettingsGroup(title = {
+                        SettingsTitleTextComponent(text = "Credits", modifier = titleStartPadding)
+                    }) {
+                        LinkRow("NovaDial by dhilipmpms", "Eupheme is a fork of NovaDial. $NOVADIAL_URL", NOVADIAL_URL)
+                        LinkRow(
+                            "Fossify Phone",
+                            "NovaDial is a fork of Fossify Phone. Full credit to Fossify for the original project and open-source foundation. $FOSSIFY_URL",
+                            FOSSIFY_URL
+                        )
                         SettingsListItem(
                             tint = SimpleTheme.colorScheme.onSurface,
-                            click = {
-                                launchViewIntent("https://github.com/dhilipmpms")
-                            },
-                            text = "NovaDial Maintainer",
-                            description = "https://github.com/dhilipmpms",
-                            icon = R.drawable.ic_github_vector
-                        )
-
-                        SettingsListItem(
-                            tint = SimpleTheme.colorScheme.onSurface,
-                            click = {
-                                launchViewIntent("https://github.com/dhilipmpms/NovaDial")
-                            },
-                            text = "NovaDial Source",
-                            description = "https://github.com/dhilipmpms/NovaDial",
-                            icon = R.drawable.ic_github_vector
-                        )
-
-                        SettingsListItem(
-                            tint = SimpleTheme.colorScheme.onSurface,
-                            text = "NovaDial is a fork of Fossify Phone.",
-                            description = "Full credit to Fossify for the original project and open-source foundation."
+                            click = { launchViewIntent("$NOVADIAL_URL/issues?q=is:open+is:issue+label:bug") },
+                            text = "NovaDial's known issues",
+                            description = "Some may also apply to Eupheme",
+                            icon = R.drawable.ic_bug_report_outline_vector
                         )
                     }
 
@@ -182,47 +187,9 @@ class AboutActivity : BaseComposeActivity() {
                             description = "For sharing his Shizuku call recording integration",
                             icon = R.drawable.ic_github_vector
                         )
-
-                        SettingsListItem(
-                            tint = SimpleTheme.colorScheme.onSurface,
-                            click = {
-                                launchViewIntent("https://github.com/Genymobile/scrcpy")
-                            },
-                            text = "scrcpy by Genymobile",
-                            description = "scrcpy-server is used to capture call audio (Apache-2.0)",
-                            icon = R.drawable.ic_github_vector
-                        )
                     }
 
-                    // 3. GitHub Section
-                    SettingsGroup(title = {
-                        SettingsTitleTextComponent(
-                            text = "GitHub",
-                            modifier = titleStartPadding
-                        )
-                    }) {
-                        SettingsListItem(
-                            tint = SimpleTheme.colorScheme.onSurface,
-                            click = {
-                                launchViewIntent("https://github.com/dhilipmpms/NovaDial")
-                            },
-                            text = "⭐ Star NovaDial on GitHub",
-                            description = "https://github.com/dhilipmpms/NovaDial",
-                            icon = R.drawable.ic_github_vector
-                        )
-
-                        SettingsListItem(
-                            tint = SimpleTheme.colorScheme.onSurface,
-                            click = {
-                                launchViewIntent("https://github.com/dhilipmpms")
-                            },
-                            text = "👨💻 Developer GitHub",
-                            description = "https://github.com/dhilipmpms",
-                            icon = R.drawable.ic_github_vector
-                        )
-                    }
-
-                    // 4. Other Section
+                    // 5. Other Section
                     SettingsGroup(title = {
                         SettingsTitleTextComponent(
                             text = context.getString(R.string.other),
@@ -259,6 +226,17 @@ class AboutActivity : BaseComposeActivity() {
                 }
             }
         }
+    }
+
+    @Composable
+    private fun LinkRow(title: String, description: String, url: String) {
+        SettingsListItem(
+            tint = SimpleTheme.colorScheme.onSurface,
+            click = { launchViewIntent(url) },
+            text = title,
+            description = description,
+            icon = R.drawable.ic_github_vector
+        )
     }
 
     private fun launchFAQActivity() {
