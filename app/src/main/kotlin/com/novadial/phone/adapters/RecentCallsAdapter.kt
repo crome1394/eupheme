@@ -4,6 +4,7 @@ import com.novadial.phone.helpers.NUMBER_DETAIL_BOTH
 import com.novadial.phone.helpers.NUMBER_DETAIL_LABEL
 import com.novadial.phone.helpers.NUMBER_DETAIL_NUMBER
 import com.novadial.phone.helpers.CallerIdNames
+import com.novadial.phone.helpers.ContactBlocking
 import com.novadial.phone.helpers.SpamReports
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -37,6 +38,7 @@ import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.copyToClipboard
 import org.fossify.commons.extensions.formatDateOrTime
 import org.fossify.commons.extensions.formatPhoneNumber
+import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.formatSecondsToShortTimeString
 import org.fossify.commons.extensions.formatTime
 import org.fossify.commons.extensions.getColoredDrawableWithColor
@@ -268,6 +270,26 @@ class RecentCallsAdapter(
         }
     }
 
+    /** The caller has several numbers: block the one that called, or all of them. */
+    private fun chooseNumbersToBlock(call: RecentCall, contact: Contact, numbers: List<String>) {
+        val options = arrayOf(
+            resources.getString(R.string.block_only_this_number, call.phoneNumber.formatPhoneNumber()),
+            resources.getString(R.string.block_all_numbers_of_contact, ContactBlocking.dialable(numbers).size)
+        )
+        activity.getAlertDialogBuilder()
+            .setTitle(contact.getNameToDisplay(activity))
+            .setItems(options) { _, which ->
+                if (which == 0) {
+                    selectedKeys.add(call.id)
+                    tryBlocking()
+                } else {
+                    ContactBlocking.askToBlock(activity, contact.getNameToDisplay(activity), numbers) { refreshItemsListener?.refreshItems() }
+                }
+            }
+            .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+            .show()
+    }
+
     private fun blockNumbers() {
         if (selectedKeys.isEmpty()) {
             return
@@ -471,8 +493,13 @@ class RecentCallsAdapter(
                     }
 
                     R.id.cab_block_number -> {
-                        selectedKeys.add(callId)
-                        tryBlocking()
+                        val numbers = contact?.phoneNumbers?.map { it.value }.orEmpty()
+                        if (contact != null && ContactBlocking.dialable(numbers).size > 1) {
+                            chooseNumbersToBlock(call, contact, numbers)
+                        } else {
+                            selectedKeys.add(callId)
+                            tryBlocking()
+                        }
                     }
 
                     R.id.cab_remove -> {

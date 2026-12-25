@@ -1,5 +1,6 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.ContactBlocking
 import com.novadial.phone.helpers.SharedContactCard
 import com.novadial.phone.helpers.OrganizationParts
 import com.novadial.phone.helpers.PostalParts
@@ -393,6 +394,33 @@ class ContactDetailsActivity : SimpleActivity() {
         item.icon?.mutate()?.applyColorFilter(color)
     }
 
+    private var isContactBlocked = false
+
+    private fun contactNumbers() = phoneNumbersList.map { it.number }
+
+    /** Block or Unblock in the menu, by whether all of the contact's numbers are blocked now. */
+    private fun refreshBlockMenuItem() {
+        val numbers = contactNumbers()
+        ensureBackgroundThread {
+            val blocked = ContactBlocking.isBlocked(this, numbers)
+            runOnUiThread {
+                isContactBlocked = blocked
+                binding.contactDetailsToolbar.menu.findItem(R.id.action_block)?.apply {
+                    isVisible = ContactBlocking.dialable(numbers).isNotEmpty()
+                    setTitle(if (blocked) org.fossify.commons.R.string.unblock_contact else org.fossify.commons.R.string.block_contact)
+                }
+            }
+        }
+    }
+
+    private fun blockOrUnblock() {
+        if (isContactBlocked) {
+            ContactBlocking.unblock(this, contactNumbers()) { refreshBlockMenuItem() }
+        } else {
+            ContactBlocking.askToBlock(this, contactName, contactNumbers()) { refreshBlockMenuItem() }
+        }
+    }
+
     private fun setupToolbarMenu() {
         binding.contactDetailsToolbar.menu.clear()
         binding.contactDetailsToolbar.inflateMenu(R.menu.menu_contact_details)
@@ -424,6 +452,10 @@ class ContactDetailsActivity : SimpleActivity() {
             }
             R.id.action_edit -> {
                 showEditContactDialog()
+                return true
+            }
+            R.id.action_block -> {
+                blockOrUnblock()
                 return true
             }
             R.id.action_delete -> {
@@ -734,6 +766,7 @@ class ContactDetailsActivity : SimpleActivity() {
         bindContactApps()
         invalidateOptionsMenu()
         updateFavoriteIcon()
+        refreshBlockMenuItem()
 
         // Editing, ringtone and call screen background only work on system provider contacts.
         listOf(binding.editContactRow, binding.divider1, binding.customRingtoneRow, binding.divider2, binding.callScreenBgRow)
