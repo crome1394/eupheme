@@ -553,7 +553,7 @@ class RecentCallsAdapter(
 
                 val currentFontSize = fontSize
                 itemRecentsHolder.isSelected = selectedKeys.contains(call.id)
-                itemRecentsHolder.setBackgroundResource(R.drawable.ripple_all_corners)
+                itemRecentsHolder.setBackgroundResource(R.drawable.ripple_all_corners_selectable)
                 val matchingContact = findContactByCall(call)
                 val name = matchingContact?.getNameToDisplay(activity) ?: call.name
                 val formatPhoneNumbers = activity.config.formatPhoneNumbers
