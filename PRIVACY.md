@@ -68,6 +68,10 @@ Off until you set it up, with Shizuku and scrcpy on your phone. Recordings are s
 | Shizuku | Call recording |
 | Storage (Android 9 and older) | Saving exported files |
 
+## Contact
+
+Questions about privacy: open an [issue](https://github.com/crome1394/eupheme/issues). Issues are public, so leave out names and phone numbers. For a security problem, only say that you found one, without the details.
+
 ## Changes
 
 Changes to this policy are made in this file, and its [history](https://github.com/crome1394/eupheme/commits/main/PRIVACY.md) shows each one. The [source code](https://github.com/crome1394/eupheme) is public, so all of this can be checked.
