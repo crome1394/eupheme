@@ -35,7 +35,13 @@ import com.novadial.phone.models.CallContact
 
 class CallNotificationManager(private val context: Context) {
     companion object {
-        private const val CALL_NOTIFICATION_ID = 42
+        const val CALL_NOTIFICATION_ID = 42
+        private const val CHANNEL_ID = "simple_dialer_call"
+        private const val CHANNEL_ID_HIGH_PRIORITY = "simple_dialer_call_high_priority"
+
+        /** The call notification that is showing, or null. FloatingButtonService shows the same one. */
+        @Volatile
+        private var shownNotification: Notification? = null
         private const val ACCEPT_CALL_CODE = 0
         private const val DECLINE_CALL_CODE = 1
         private const val MUTE_CALL_CODE = 2
@@ -150,7 +156,7 @@ class CallNotificationManager(private val context: Context) {
         // only while its notification has one. Updates after the first are posted "alert once" (see
         // schedulePost), so they do not launch the call screen again.
         val shouldAttachFsi = isHighPriority && !CallActivity.isInForeground
-        val channelId = if (isHighPriority) "simple_dialer_call_high_priority" else "simple_dialer_call"
+        val channelId = if (isHighPriority) CHANNEL_ID_HIGH_PRIORITY else CHANNEL_ID
         createNotificationChannel(isHighPriority, channelId)
 
         val openAppIntent = CallActivity.getStartIntent(context)
@@ -362,7 +368,32 @@ class CallNotificationManager(private val context: Context) {
         }
     }
 
+    /**
+     * What another foreground service of the call shows under [CALL_NOTIFICATION_ID]: a copy of the call
+     * notification that neither rings nor opens the call screen again. If the call has none yet, a plain
+     * one, which the call notification then replaces.
+     */
+    fun getNotificationToShare(): Notification {
+        val shared = shownNotification?.clone() as? Notification ?: run {
+            createNotificationChannel(false, CHANNEL_ID)
+            Notification.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_phone_green_vector)
+                .setContentTitle(context.getString(R.string.ongoing_call))
+                .setContentText(context.getString(R.string.open_call))
+                .setCategory(Notification.CATEGORY_CALL)
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        context, 0, CallActivity.getStartIntent(context), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+                .setOngoing(true)
+                .build()
+        }
+        return shared.apply { flags = flags or Notification.FLAG_ONLY_ALERT_ONCE }
+    }
+
     private fun publish(notification: Notification) {
+        shownNotification = notification
         val service = context as? Service
         if (service != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -411,6 +442,7 @@ class CallNotificationManager(private val context: Context) {
         lastPostedAvatar = null
         postedFullScreenIntentCallKey = null
         lowPriorityCallKey = null
+        shownNotification = null
         val service = context as? Service
         if (service != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

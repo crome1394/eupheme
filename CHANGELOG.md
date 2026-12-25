@@ -11,6 +11,7 @@
 - Fixed: a contact with a slash in its name could not be shared.
 - Contact cards you share are deleted from Eupheme's storage after an hour, the next time the app opens or shares.
 - Eupheme no longer lists the microphone permission, which it never used.
+- One notification during a call instead of two when the floating call button is on.
 - The privacy policy says how to get in touch, and Eupheme has its own issue forms.
 
 ### 0.1.6 - 2026-12-24
