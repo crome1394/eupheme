@@ -1,10 +1,6 @@
 package com.novadial.phone.services
 
 import android.annotation.SuppressLint
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -38,8 +34,11 @@ import com.novadial.phone.R
 import com.novadial.phone.activities.CallActivity
 import com.novadial.phone.helpers.CallManager
 import com.novadial.phone.helpers.CallManagerListener
+import com.novadial.phone.helpers.CallNotificationManager
+import com.novadial.phone.helpers.CallNotificationManager.Companion.CALL_NOTIFICATION_ID
 import com.novadial.phone.helpers.NoCall
 import com.novadial.phone.models.AudioRoute
+import org.fossify.commons.extensions.notificationManager
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -48,8 +47,8 @@ import kotlin.math.min
 class FloatingButtonService : Service() {
 
     companion object {
-        private const val NOTIFICATION_ID = 1001
-        private const val CHANNEL_ID = "floating_call_bubble_channel"
+        // Older versions showed a second notification in this channel.
+        private const val OLD_CHANNEL_ID = "floating_call_bubble_channel"
         @Volatile
         private var hiddenCallId: String? = null
 
@@ -71,6 +70,7 @@ class FloatingButtonService : Service() {
         var isStartRequested = false
     }
 
+    private val callNotificationManager by lazy { CallNotificationManager(this) }
     private var windowManager: WindowManager? = null
     private var floatingView: View? = null
     private lateinit var params: WindowManager.LayoutParams
@@ -105,6 +105,7 @@ class FloatingButtonService : Service() {
         super.onCreate()
         CallManager.addListener(callManagerListener)
         startForegroundIfNeeded()
+        notificationManager.deleteNotificationChannel(OLD_CHANNEL_ID)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -146,50 +147,13 @@ class FloatingButtonService : Service() {
         return START_STICKY
     }
 
+    /** Android wants a notification from this service too: it shows the call's own, so there is only one. */
     private fun startForegroundIfNeeded() {
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.ongoing_call),
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                setSound(null, null)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val openAppIntent = CallActivity.getStartIntent(this)
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            openAppIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, CHANNEL_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }
-
-        val notification = builder
-            .setContentTitle(getString(R.string.ongoing_call))
-            .setContentText(getString(R.string.open_call))
-            .setSmallIcon(R.drawable.ic_phone_green_vector)
-            .setContentIntent(pendingIntent)
-            .setOngoing(true)
-            .build()
-
+        val notification = callNotificationManager.getNotificationToShare()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
-            )
+            startForeground(CALL_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            startForeground(CALL_NOTIFICATION_ID, notification)
         }
     }
 
