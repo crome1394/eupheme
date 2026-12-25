@@ -96,8 +96,14 @@ object StatusChecks {
             if (ok) State.OK else State.PROBLEM,
             activity.getString(if (ok) R.string.status_default_dialer_ok else R.string.status_default_dialer_missing)
         ) {
-            val roles = activity.getSystemService(RoleManager::class.java)
-            activity.open(roles.createRequestRoleIntent(RoleManager.ROLE_DIALER))
+            // Roles came with Android 10; before that the phone app was changed through Telecom.
+            val request = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                activity.getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_DIALER)
+            } else {
+                Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER)
+                    .putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, activity.packageName)
+            }
+            activity.open(request)
         }
     }
 
