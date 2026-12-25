@@ -32,6 +32,7 @@ import android.widget.ImageView
 import android.widget.PopupMenu
 import com.novadial.phone.R
 import com.novadial.phone.activities.CallActivity
+import com.novadial.phone.activities.DialpadActivity
 import com.novadial.phone.helpers.CallManager
 import com.novadial.phone.helpers.CallManagerListener
 import com.novadial.phone.helpers.CallNotificationManager
@@ -242,29 +243,42 @@ class FloatingButtonService : Service() {
             // LEFT/RIGHT, not START/END: the dock side is physical, but START/END flip in RTL locales.
             val gravity = if (dockedLeft) Gravity.LEFT else Gravity.RIGHT
             val popup = PopupMenu(wrapper, anchorView, gravity)
-            popup.menu.add(0, 1, 0, R.string.open_call)
-            popup.menu.add(0, 2, 1, R.string.hide)
+            val actions = menuActions()
+            actions.forEachIndexed { index, (title, _) -> popup.menu.add(0, index, index, title) }
             popup.setOnMenuItemClickListener { menuItem ->
-                when (menuItem.itemId) {
-                    1 -> {
-                        startActivity(Intent(this, CallActivity::class.java).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                        })
-                        true
-                    }
-                    2 -> {
-                        hideBubbleForCurrentCall()
-                        true
-                    }
-                    else -> false
-                }
+                actions.getOrNull(menuItem.itemId)?.second?.invoke()
+                true
             }
             popup.show()
         } catch (_: Exception) {
-            startActivity(Intent(this, CallActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            openCall()
+        }
+    }
+
+    /** The menu's titles and what they do, for the call as it is now. */
+    private fun menuActions(): List<Pair<Int, () -> Unit>> = buildList {
+        val isSpeakerOn = CallManager.getCallAudioRoute() == AudioRoute.SPEAKER
+        add(R.string.open_call to { openCall() })
+        add((if (CallManager.isMuted()) R.string.unmute else R.string.mute) to { CallManager.toggleMute() })
+        add((if (isSpeakerOn) R.string.turn_speaker_off else R.string.turn_speaker_on) to { CallManager.toggleSpeaker() })
+        add(R.string.dialpad to { openCall(showDialpad = true) })
+        if (CallManager.canHoldOrAddCall()) {
+            val isOnHold = CallManager.getState() == Call.STATE_HOLDING
+            add((if (isOnHold) R.string.resume_call else R.string.hold_call) to { CallManager.toggleHold() })
+            add(R.string.call_add to {
+                startActivity(Intent(this@FloatingButtonService, DialpadActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY)
+                })
             })
         }
+        add(R.string.hide to { hideBubbleForCurrentCall() })
+    }
+
+    private fun openCall(showDialpad: Boolean = false) {
+        startActivity(Intent(this, CallActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            putExtra(CallActivity.EXTRA_SHOW_DIALPAD, showDialpad)
+        })
     }
 
     private fun getCallId(call: Call?): String? {

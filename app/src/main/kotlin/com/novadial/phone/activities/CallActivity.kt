@@ -71,6 +71,9 @@ class CallActivity : SimpleActivity() {
         @Volatile
         var isInForeground: Boolean = false
 
+        /** Opens the call screen with its dial pad showing. */
+        const val EXTRA_SHOW_DIALPAD = "show_dialpad"
+
         fun getStartIntent(context: Context): Intent {
             val openAppIntent = Intent(context, CallActivity::class.java)
             openAppIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
@@ -198,6 +201,11 @@ class CallActivity : SimpleActivity() {
         // "Hide" lasts until the user comes back to the call screen; leaving it again shows the button.
         FloatingButtonService.resetHiddenState()
         stopFloatingButton()
+        if (intent.getBooleanExtra(EXTRA_SHOW_DIALPAD, false)) {
+            intent.removeExtra(EXTRA_SHOW_DIALPAD)
+            // Posted: showing it needs the screen's measurements.
+            binding.root.post { if (!isCallEnded && !binding.dialpadWrapper.isVisible()) showDialpad() }
+        }
     }
 
     override fun onPause() {
