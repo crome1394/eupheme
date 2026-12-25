@@ -29,7 +29,7 @@ In its private storage, which other apps can't read:
 
 Deleting your whole call history in Eupheme also deletes its copy of recent calls and the saved caller names. Uninstalling Eupheme, or clearing its storage in Android's settings, deletes everything on this list. Files you exported yourself stay where you saved them.
 
-**Android's backup.** If backup is on in your phone's settings, Android may copy the items above to your backup account or to a new phone. Call recordings are left out of the backup account; on Android 12 and later, moving directly to a new phone brings them along. The spam list, its key and your Shizuku key are always left out. To prevent it, turn backup off in Android's settings.
+**Android's backup.** If backup is on in your phone's settings, Android may copy the items above to your backup account or to a new phone. Call recordings are left out of the backup account; on Android 12 and later, moving directly to a new phone brings them along. The spam list and its key are always left out, and since 0.1.7 so is your Shizuku key. To prevent it, turn backup off in Android's settings.
 
 ## When Eupheme goes online
 

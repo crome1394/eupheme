@@ -2,6 +2,13 @@
 
 ## Eupheme
 
+### 0.1.7 - unreleased
+- Security: another app on the phone could place a call through Eupheme without the permission to make calls. Android now refuses it.
+- Security: a service code in a phone link (`*#*#…#*#*`) ran as soon as the link was opened. It now waits in the dial pad; codes you type work as before.
+- Security: other apps can no longer change what the call notification opens.
+- The Shizuku key for call recording stays out of Android's backups.
+- The privacy policy says how to get in touch, and Eupheme has its own issue forms.
+
 ### 0.1.6 - 2026-12-24
 - A privacy policy of its own (About → Privacy policy): what stays on the phone, and the one optional download.
 - Call recordings stay out of Android's cloud backup. On Android 12 and later, moving directly to a new phone still brings them along.

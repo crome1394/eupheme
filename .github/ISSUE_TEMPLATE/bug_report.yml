@@ -18,7 +18,7 @@ body:
     id: version
     attributes:
       label: Eupheme version
-      placeholder: "0.1.6 (Settings → About)"
+      placeholder: "0.1.7 (Settings → About)"
     validations:
       required: true
   - type: input
