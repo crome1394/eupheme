@@ -1,5 +1,6 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.SharedContactCard
 import com.novadial.phone.helpers.OrganizationParts
 import com.novadial.phone.helpers.PostalParts
 import com.novadial.phone.helpers.PostalAddress
@@ -2609,8 +2610,7 @@ class ContactDetailsActivity : SimpleActivity() {
                 val primaryNumber = phoneNumbersList.firstOrNull()?.number ?: ""
                 val vCardText = "BEGIN:VCARD\nVERSION:3.0\nFN:$contactName\nTEL;TYPE=CELL:$primaryNumber\nEND:VCARD"
 
-                val vCardFile = File(cacheDir, "$contactName.vcf")
-                vCardFile.writeText(vCardText)
+                val vCardFile = SharedContactCard.write(this, contactName, vCardText)
 
                 val shareUri = FileProvider.getUriForFile(this, "$packageName.provider", vCardFile)
 
