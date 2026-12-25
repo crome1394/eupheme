@@ -47,6 +47,11 @@ object CallerIdNames {
         editor.apply()
     }
 
+    /** Forgets every saved name, for when the whole call history is deleted. */
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
     /** Loads the saved names once; the returned lookup gives the name for a number, or null. */
     fun load(context: Context): (String?) -> String? {
         val names = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all
