@@ -2,10 +2,10 @@
 
 ## Eupheme
 
-### Unreleased
+### 0.1.5 - 2026-12-24
 - Fixed: the app could crash while Recents was on screen and contacts were reloading. During a call, Android then handed the call to the phone's built-in dialer.
 - Fixed: Settings → "Group subsequent calls" did nothing. It is now the same setting as Recents ⋮ "Show every call" (switch off = every call on its own row).
-- Recents keeps the caller name your carrier sends (CNAP) for numbers that aren't in your contacts, and search finds it.
+- Recents keeps the caller name your carrier sends (CNAP) for numbers that aren't in your contacts, and search finds it. Not yet confirmed on a real call; without a name from the carrier, Recents shows the number as before.
 - Recents shows which of a contact's numbers a call was on, under the name: its label, the number, or both (Settings → Calls). The label never appeared before when the call log wrote the number differently from the contact.
 - Favourites from your CardDAV server (the `starred` category) also get Android's star, so Android Auto and other apps that only read the star show the same favourites.
 
