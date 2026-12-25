@@ -348,7 +348,7 @@ class RecentsFragment(
     }
 
     fun addNewCallLogEntry(newCall: RecentCall) {
-        Log.d(TAG, "addNewCallLogEntry called with: id=${newCall.id}, number=${newCall.phoneNumber}")
+        Log.d(TAG, "addNewCallLogEntry called with: id=${newCall.id}")
         
         activity?.runOnUiThread {
             // Check for duplicates
