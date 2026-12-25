@@ -2,7 +2,10 @@
 
 ## Eupheme
 
-### Unreleased
+### 0.1.6 - 2026-12-24
+- A privacy policy of its own (About → Privacy policy): what stays on the phone, and the one optional download.
+- Fixed: phone numbers, dialled service codes and the carrier's replies to them were written to Android's system log.
+- Fixed: clearing the whole call history left the caller names Eupheme had saved from your carrier.
 - The About screen is about Eupheme: what it adds, the fixes NovaDial has taken from it, and credit to NovaDial and Fossify.
 
 ### 0.1.5 - 2026-12-24
