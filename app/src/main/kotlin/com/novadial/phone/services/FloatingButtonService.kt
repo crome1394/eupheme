@@ -39,6 +39,7 @@ import com.novadial.phone.helpers.CallNotificationManager
 import com.novadial.phone.helpers.CallNotificationManager.Companion.CALL_NOTIFICATION_ID
 import com.novadial.phone.helpers.NoCall
 import com.novadial.phone.models.AudioRoute
+import org.fossify.commons.extensions.getPopupMenuTheme
 import org.fossify.commons.extensions.notificationManager
 import kotlin.math.abs
 import kotlin.math.min
@@ -238,7 +239,7 @@ class FloatingButtonService : Service() {
 
     private fun showPopupMenu(anchorView: View) {
         try {
-            val wrapper = ContextThemeWrapper(this, R.style.AppTheme)
+            val wrapper = ContextThemeWrapper(ContextThemeWrapper(this, R.style.AppTheme), getPopupMenuTheme())
             // On the right edge, open the menu leftward so its text is not cut off by the screen edge.
             // LEFT/RIGHT, not START/END: the dock side is physical, but START/END flip in RTL locales.
             val gravity = if (dockedLeft) Gravity.LEFT else Gravity.RIGHT
