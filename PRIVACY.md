@@ -64,7 +64,7 @@ Off until you set it up, with Shizuku and scrcpy on your phone. Recordings are s
 | Internet, network state | The spam list, and the network check in Settings → Status |
 | Notifications, full-screen, display over other apps | Showing calls |
 | Audio settings, vibration, wake lock, run at startup, foreground service | Speaker and mute, haptics, and keeping calls and missed-call notices working |
-| Microphone | Listed by the app but never asked for. Android handles the sound of your calls |
+| Microphone | Not asked for or listed since 0.1.7. Android handles the sound of your calls |
 | Shizuku | Call recording |
 | Storage (Android 9 and older) | Saving exported files |
 
