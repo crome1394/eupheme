@@ -154,7 +154,7 @@ class CallNotificationManager(private val context: Context) {
         createNotificationChannel(isHighPriority, channelId)
 
         val openAppIntent = CallActivity.getStartIntent(context)
-        val openAppPendingIntent = PendingIntent.getActivity(context, 0, openAppIntent, PendingIntent.FLAG_MUTABLE)
+        val openAppPendingIntent = PendingIntent.getActivity(context, 0, openAppIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         // Explicit NovaDial broadcasts, immutable, carrying the key of the call they were created for, so a
         // stale action (e.g. Answer from an outdated incoming notification) can be recognized and ignored.
