@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older: the encrypted secrets and the downloadable spam list stay out of backups. -->
+<!-- Android 11 and older: the encrypted secrets and the downloadable spam list stay out of backups,
+     and so do call recordings and the numbers they belong to. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="secrets.xml" />
     <exclude domain="database" path="spam_reports.db" />
+    <exclude domain="file" path="recordings" />
+    <exclude domain="sharedpref" path="call_recording_metadata.xml" />
 </full-backup-content>

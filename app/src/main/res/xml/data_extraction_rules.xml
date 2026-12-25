@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12 and later: the encrypted secrets and the downloadable spam list stay out of cloud
-     backups and device-to-device transfers. -->
+     backups and device-to-device transfers. Call recordings and the numbers they belong to stay out
+     of cloud backups only: a transfer goes straight to the owner's new phone. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="secrets.xml" />
         <exclude domain="database" path="spam_reports.db" />
+        <exclude domain="file" path="recordings" />
+        <exclude domain="sharedpref" path="call_recording_metadata.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="secrets.xml" />
