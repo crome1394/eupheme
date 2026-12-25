@@ -4,6 +4,7 @@
 
 ### 0.1.6 - 2026-12-24
 - A privacy policy of its own (About → Privacy policy): what stays on the phone, and the one optional download.
+- Call recordings stay out of Android's cloud backup. On Android 12 and later, moving directly to a new phone still brings them along.
 - Fixed: phone numbers, dialled service codes and the carrier's replies to them were written to Android's system log.
 - Fixed: on Android 8 and 9, tapping Default phone app in Settings → Status closed the app.
 - Fixed: clearing the whole call history left the caller names Eupheme had saved from your carrier.
