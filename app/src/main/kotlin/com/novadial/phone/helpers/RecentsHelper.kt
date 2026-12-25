@@ -948,6 +948,7 @@ class RecentsHelper(private val context: Context) {
             if (it) {
                 ensureBackgroundThread {
                     context.contentResolver.delete(contentUri, null, null)
+                    CallerIdNames.clear(context)
                     invalidateCache()
                     callback()
                 }
