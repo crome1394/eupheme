@@ -19,6 +19,7 @@
 - Fixed: calls and contacts picked by a long press were counted but not highlighted.
 - Fixed: the floating call button's menu was black on black in light mode.
 - Fixed: the call screen's buttons could hardly be seen in light mode.
+- Fixed: after cancelling Block or Delete from a call's ⋮ menu, the next Block or Delete included that call too.
 - Fixed: Block number in Recents was labelled "(Locked)" although it always worked.
 - The privacy policy says how to get in touch, and Eupheme has its own issue forms.
 
