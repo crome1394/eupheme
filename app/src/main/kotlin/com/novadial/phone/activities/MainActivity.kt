@@ -52,6 +52,7 @@ import com.novadial.phone.helpers.FrequentContactsShortcutHelper
 import com.novadial.phone.helpers.OPEN_DIAL_PAD_AT_LAUNCH
 import com.novadial.phone.helpers.ContactsCache
 import com.novadial.phone.helpers.RecentsHelper
+import com.novadial.phone.helpers.SharedContactCard
 import com.novadial.phone.helpers.tabsList
 import com.novadial.phone.helpers.CallLogWatcher
 import com.novadial.phone.models.Events
@@ -91,7 +92,10 @@ class MainActivity : SimpleActivity() {
         appStartTime = System.currentTimeMillis()
         Log.d("StartupPerf", "[APP_START] Activity onCreate started at $appStartTime")
         super.onCreate(savedInstanceState)
-        ensureBackgroundThread { config.moveSecretsToStore() }
+        ensureBackgroundThread {
+            config.moveSecretsToStore()
+            SharedContactCard.deleteOld(this)
+        }
         setContentView(binding.root)
         ensureValidAppIconColor()
         appLaunched(BuildConfig.APPLICATION_ID)
