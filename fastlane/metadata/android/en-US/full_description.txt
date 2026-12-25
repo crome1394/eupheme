@@ -1,62 +1,26 @@
-📞 SMARTER CALLING, DESIGNED FOR CLARITY
+Eupheme is a phone and contacts app for Android: dialer, call history, favourites and a full contact editor in one app. No ads, no tracking, no account.
 
-NovaDial is a privacy-focused Android phone application built for users who want a clean, reliable, and efficient calling experience. Based on Fossify Phone and developed as an independent fork, NovaDial enhances the original experience with improved call management, usability, performance, and **Shizuku-based call recording support** while remaining completely free and open source.
-🔒 PRIVACY FIRST
+CONTACTS
 
-Your phone app should work for you, not track you. NovaDial contains no ads, no trackers, no purchases, and no unnecessary data collection. Your call history, contacts, and communication remain under your control.
+• Edit every field a contact can have: emails, addresses, dates, relationships, job title, labels. Saving changes only what you edited
+• Group the list by company, filter it by label, and see the contact count
+• Works with any CardDAV server through DAVx5: favourites and labels sync both ways
 
-📋 REIMAGINED CALL HISTORY
+CALLS
 
-NovaDial introduces a redesigned call history system focused on speed and usability.
+• Optional spam warnings from FTC Do Not Call reports (US numbers, with your own free key). It only warns; it never blocks
+• A badge for callers your carrier has verified
+• Choose the app for video calls: Meet, WhatsApp, Telegram or Signal
+• Call recording on supported devices, through Shizuku. Please follow the law on recording calls where you live
 
-Traditional call logs can become cluttered over time, displaying thousands of duplicate entries from the same contacts. NovaDial takes a different approach by organizing recent calls around unique callers instead of loading every historical call record at once.
+SETTINGS THAT TELL YOU WHAT IS MISSING
 
-Benefits include:
+• A Status tab checks the default phone app, permissions, notifications, network, battery and contact sync, with a tap to fix each
 
-• Faster startup and smoother navigation
-• Cleaner recent calls interface
-• Reduced clutter from repeated call entries
-• Dedicated call details page for each contact
-• Complete call history available when needed
+PRIVACY
 
-Instead of displaying hundreds of repeated entries from the same caller in the main recent calls view, NovaDial shows a concise overview of your communication history. Detailed call records remain accessible through the dedicated call details screen.
+Contacts, call history and recordings stay under your control. The only optional download is the spam list. Privacy policy: https://github.com/crome1394/eupheme/blob/main/PRIVACY.md
 
-🎙️ CALL RECORDING
+Eupheme is free software under the GNU GPL v3. It is a fork of NovaDial, which is a fork of Fossify Phone.
 
-NovaDial introduces call recording support through Shizuku integration, allowing users to record phone conversations on supported devices.
-
-Features include:
-
-• Shizuku-based call recording
-• Integration with the Shizuku Call Recorder implementation
-• Recording support depends on Android version and device compatibility
-
-**F-Droid builds:**
-The required `scrcpy-server` binary needs to be imported separately. Don't worry about complicated manual setup! You can download and import the required binary directly from within NovaDial using its built-in import option.
-
-**GitHub builds:**
-The required `scrcpy-server` binary is already bundled with the APK, so no separate download or import is necessary.
-
-Shizuku setup is required to use call recording. Availability may vary depending on the device, Android version, and manufacturer restrictions.
-
-Please respect applicable call-recording consent and privacy laws.
-
-🎨 MODERN AND USER-FRIENDLY DESIGN
-
-NovaDial introduces UI refinements focused on usability and clarity. The interface is designed to feel familiar while providing a more streamlined experience for daily phone usage.
-
-⚡ FAST AND LIGHTWEIGHT
-
-Built to be efficient and responsive, NovaDial minimizes unnecessary data processing in the dialer and recent calls screens, helping maintain a smooth experience even for users with large call histories.
-
-🌍 FULLY OPEN SOURCE
-
-NovaDial is open source software. Anyone can inspect the source code, contribute improvements, or help shape the future of the project.
-
-❤️ COMMUNITY-DRIVEN DEVELOPMENT
-
-NovaDial is an independent fork of Fossify Phone, created to improve the calling experience through focused development and user-driven enhancements.
-
-Download NovaDial and enjoy a cleaner, faster, and more privacy-respecting phone experience.
-
-Open-Source Code: https://www.github.com/dhilipmpms/NovaDial
+Source code: https://github.com/crome1394/eupheme
