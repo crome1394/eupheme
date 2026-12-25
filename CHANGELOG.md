@@ -5,6 +5,7 @@
 ### 0.1.7 - unreleased
 - The floating call button's menu can also mute, turn on the speaker, open the dial pad, hold the call, add a call and end the call.
 - Block every number of a contact at once: ⋮ → Block contact on the contact screen, or Block number in Recents when the contact has several.
+- Undo appears for a few seconds after blocking, and says where to unblock later. A contact with only some numbers blocked can be unblocked from its screen too.
 - Recents shows the number under a name your carrier sent, such as "Spam Risk", when the caller isn't in your contacts.
 - Security: another app on the phone could place a call through Eupheme without the permission to make calls. Android now refuses it.
 - Security: a service code in a phone link (`*#*#…#*#*`) ran as soon as the link was opened. It now waits in the dial pad; codes you type work as before.

@@ -207,7 +207,7 @@ class ContactsAdapter(
 
     private fun ifBlocked(contact: Contact, callback: (Boolean) -> Unit) {
         ensureBackgroundThread {
-            val blocked = ContactBlocking.isBlocked(activity, contact.phoneNumbers.map { it.value })
+            val blocked = ContactBlocking.isAnyBlocked(activity, contact.phoneNumbers.map { it.value })
             activity.runOnUiThread { callback(blocked) }
         }
     }

@@ -7,6 +7,8 @@ import android.provider.BlockedNumberContract
 import android.provider.BlockedNumberContract.BlockedNumbers
 import android.telephony.PhoneNumberUtils
 import android.util.Log
+import android.view.View
+import com.google.android.material.snackbar.Snackbar
 import com.novadial.phone.R
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.extensions.formatPhoneNumber
@@ -16,6 +18,7 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 /** Blocks or unblocks every number of a contact at once, in Android's own list of blocked numbers. */
 object ContactBlocking {
     private const val TAG = "ContactBlocking"
+    private const val UNDO_TIME_MS = 8000
 
     /** The dialable numbers in [numbers], each once: "202-555-0199" and "(202) 555 0199" are the same. */
     fun dialable(numbers: List<String>): List<String> = numbers
@@ -23,9 +26,9 @@ object ContactBlocking {
         .filter { it.isNotEmpty() }
         .distinct()
 
-    /** True when every number is blocked. Not for the main thread. */
-    fun isBlocked(context: Context, numbers: List<String>): Boolean = try {
-        dialable(numbers).let { all -> all.isNotEmpty() && all.all { BlockedNumberContract.isBlocked(context, it) } }
+    /** True when any of the numbers is blocked, so there is something to unblock. Not for the main thread. */
+    fun isAnyBlocked(context: Context, numbers: List<String>): Boolean = try {
+        dialable(numbers).any { BlockedNumberContract.isBlocked(context, it) }
     } catch (e: Exception) {
         // Only the default phone app may read the list.
         Log.w(TAG, "The blocked numbers can't be read: ${e.javaClass.simpleName}")
@@ -54,24 +57,40 @@ object ContactBlocking {
     fun askToBlock(activity: Activity, name: String, numbers: List<String>, onDone: () -> Unit = {}) {
         val list = dialable(numbers).joinToString("\n") { it.formatPhoneNumber() }
         ConfirmationDialog(activity, activity.getString(R.string.block_all_numbers_confirmation, name, list)) {
-            change(activity, numbers, true, onDone)
+            block(activity, numbers, onDone)
         }
     }
 
-    fun unblock(activity: Activity, numbers: List<String>, onDone: () -> Unit = {}) = change(activity, numbers, false, onDone)
-
-    private fun change(activity: Activity, numbers: List<String>, block: Boolean, onDone: () -> Unit) {
+    /**
+     * Blocks the numbers, then offers Undo: Recents hides blocked callers, so there is nothing left to tap there.
+     * [onDone] runs on the main thread after blocking, and again after Undo.
+     */
+    fun block(activity: Activity, numbers: List<String>, onDone: () -> Unit = {}) {
         ensureBackgroundThread {
-            val worked = setBlocked(activity, numbers, block)
+            // Undo leaves alone what was blocked before.
+            val newlyBlocked = dialable(numbers).filterNot { isAnyBlocked(activity, listOf(it)) }
+            val worked = setBlocked(activity, numbers, true)
             activity.runOnUiThread {
-                activity.toast(
-                    when {
-                        block && worked -> org.fossify.commons.R.string.block_contact_success
-                        block -> org.fossify.commons.R.string.block_contact_fail
-                        worked -> org.fossify.commons.R.string.unblock_contact_success
-                        else -> org.fossify.commons.R.string.unblock_contact_fail
-                    }
-                )
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                if (worked) {
+                    Snackbar.make(activity.findViewById(android.R.id.content), R.string.blocked_with_undo, UNDO_TIME_MS)
+                        .setTextMaxLines(4)
+                        .setAnchorView(activity.findViewById<View>(R.id.main_tabs_holder))
+                        .setAction(R.string.undo_blocking) { unblock(activity, newlyBlocked, onDone) }
+                        .show()
+                } else {
+                    activity.toast(org.fossify.commons.R.string.block_contact_fail)
+                }
+                onDone()
+            }
+        }
+    }
+
+    fun unblock(activity: Activity, numbers: List<String>, onDone: () -> Unit = {}) {
+        ensureBackgroundThread {
+            val worked = setBlocked(activity, numbers, false)
+            activity.runOnUiThread {
+                activity.toast(if (worked) R.string.numbers_unblocked else org.fossify.commons.R.string.unblock_contact_fail)
                 onDone()
             }
         }

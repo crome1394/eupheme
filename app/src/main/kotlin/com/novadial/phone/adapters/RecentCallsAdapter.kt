@@ -29,7 +29,6 @@ import com.google.i18n.phonenumbers.Phonenumber
 import com.google.i18n.phonenumbers.geocoding.PhoneNumberOfflineGeocoder
 import org.fossify.commons.adapters.MyRecyclerViewListAdapter
 import org.fossify.commons.dialogs.ConfirmationDialog
-import org.fossify.commons.extensions.addBlockedNumber
 import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.adjustForContrast
 import org.fossify.commons.extensions.applyColorFilter
@@ -294,16 +293,9 @@ class RecentCallsAdapter(
         }
 
         val callsToBlock = getSelectedItems()
-        ensureBackgroundThread {
-            callsToBlock.map { it.phoneNumber }.forEach { number ->
-                activity.addBlockedNumber(number)
-            }
-
-            val recentCalls = currentList.toMutableList().also { it.removeAll(callsToBlock) }
-            activity.runOnUiThread {
-                submitList(recentCalls)
-                finishActMode()
-            }
+        ContactBlocking.block(activity, callsToBlock.map { it.phoneNumber }) {
+            finishActMode()
+            refreshItemsListener?.refreshItems()
         }
     }
 
