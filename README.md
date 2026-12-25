@@ -46,6 +46,7 @@ Releases are signed with the same key, so each one updates the last. Signing cer
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is laid out and where Eupheme's additions live |
 | [docs/FORK.md](docs/FORK.md) | Branches, merging NovaDial changes, sending fixes upstream, releases |
+| [PRIVACY.md](PRIVACY.md) | What Eupheme keeps, what goes online, and what other apps get |
 | [CHANGELOG.md](CHANGELOG.md) | Changes in each release |
 
 ## Credits and licence
