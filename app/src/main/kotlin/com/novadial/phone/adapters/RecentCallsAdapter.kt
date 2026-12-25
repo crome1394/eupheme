@@ -3,6 +3,7 @@ package com.novadial.phone.adapters
 import com.novadial.phone.helpers.NUMBER_DETAIL_BOTH
 import com.novadial.phone.helpers.NUMBER_DETAIL_LABEL
 import com.novadial.phone.helpers.NUMBER_DETAIL_NUMBER
+import com.novadial.phone.helpers.CallerIdNames
 import com.novadial.phone.helpers.SpamReports
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -203,7 +204,11 @@ class RecentCallsAdapter(
         }
     }
 
+    // Names the network sent, read again with every new list.
+    private var callerIdName = CallerIdNames.load(activity)
+
     override fun submitList(list: List<CallLogItem>?) {
+        callerIdName = CallerIdNames.load(activity)
         val startTime = System.currentTimeMillis()
         val layoutManager = recyclerView.layoutManager!!
         val recyclerViewState = layoutManager.onSaveInstanceState()
@@ -525,6 +530,13 @@ class RecentCallsAdapter(
                 val matchingContact = findContactByCall(call)
                 val name = matchingContact?.getNameToDisplay(activity) ?: call.name
                 val formatPhoneNumbers = activity.config.formatPhoneNumbers
+                // A name from the carrier, not from the contacts: always show the number with it.
+                val carrierNumber = if (matchingContact == null && !call.isUnknownNumber) {
+                    CallerIdNames.numberBehind(call.name, call.phoneNumber, callerIdName)
+                        .let { if (it.isNotEmpty() && formatPhoneNumbers) it.formatPhoneNumber() else it }
+                } else {
+                    ""
+                }
                 var nameToShow = if (name == call.phoneNumber && formatPhoneNumbers) {
                     SpannableString(name.formatPhoneNumber())
                 } else {
@@ -541,7 +553,7 @@ class RecentCallsAdapter(
                         .takeIf { it.isNotBlank() }
                         ?.let { if (formatPhoneNumbers) it.formatPhoneNumber() else it }
                         ?.let { ", $it" }
-                        .orEmpty()
+                        ?: carrierNumber.takeIf { it.isNotEmpty() }?.let { ", $it" }.orEmpty()
 
                     nameToShow = SpannableString("$name$typePart$numPart")
                 }
@@ -583,9 +595,9 @@ class RecentCallsAdapter(
                     isSelected = true
                 }
 
-                // Which of the contact's numbers the call was on, under the name.
+                // Which of the contact's numbers the call was on, under the name; or the number behind a carrier's name.
                 itemRecentsNumberDetail.apply {
-                    val detail = if (refreshItemsListener == null) "" else numberDetail(call, formatPhoneNumbers)
+                    val detail = if (refreshItemsListener == null) "" else carrierNumber.ifEmpty { numberDetail(call, formatPhoneNumbers) }
                     text = detail
                     setTextColor(secondaryTextColor)
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.8f)

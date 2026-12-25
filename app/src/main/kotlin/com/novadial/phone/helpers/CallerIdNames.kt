@@ -59,4 +59,13 @@ object CallerIdNames {
             .filterValues { it.isNotBlank() }
         return { number -> key(number)?.let { names[it] } }
     }
+
+    /**
+     * [number], if [shownName] is the name the network sent for it (such as "Spam Risk"), else "".
+     * Such a name doesn't say who called, so the number belongs next to it.
+     */
+    fun numberBehind(shownName: String, number: String, savedName: (String?) -> String?): String {
+        val networkName = savedName(number)?.trim() ?: return ""
+        return if (networkName == shownName.trim() && networkName != number) number else ""
+    }
 }
