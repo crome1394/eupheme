@@ -1,5 +1,6 @@
 package com.novadial.phone.activities
 
+import com.novadial.phone.helpers.SharedContactCard
 import com.novadial.phone.helpers.StarredGroups
 import com.novadial.phone.helpers.ContactAppButtons
 import com.novadial.phone.helpers.ContactApps
@@ -16,7 +17,6 @@ import android.os.Bundle
 import android.provider.CallLog.Calls
 import android.provider.ContactsContract
 import android.telecom.VideoProfile
-import java.io.File
 import androidx.core.content.FileProvider
 import android.util.TypedValue
 import android.view.Menu
@@ -419,8 +419,7 @@ class ContactCallHistoryActivity : SimpleActivity() {
                 val nameToUse = contactName ?: seedCall.name
                 val vCardText = "BEGIN:VCARD\nVERSION:3.0\nFN:$nameToUse\nTEL;TYPE=CELL:${seedCall.phoneNumber}\nEND:VCARD"
                 
-                val vCardFile = File(cacheDir, "$nameToUse.vcf")
-                vCardFile.writeText(vCardText)
+                val vCardFile = SharedContactCard.write(this, nameToUse, vCardText)
                 
                 val shareUri = FileProvider.getUriForFile(this, "$packageName.provider", vCardFile)
                 

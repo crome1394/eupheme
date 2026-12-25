@@ -8,6 +8,7 @@
 - Security: a service code in a phone link (`*#*#…#*#*`) ran as soon as the link was opened. It now waits in the dial pad; codes you type work as before.
 - Security: other apps can no longer change what the call notification opens.
 - The Shizuku key for call recording stays out of Android's backups.
+- Fixed: a contact with a slash in its name could not be shared.
 - The privacy policy says how to get in touch, and Eupheme has its own issue forms.
 
 ### 0.1.6 - 2026-12-24
