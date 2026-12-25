@@ -1,5 +1,6 @@
 package com.novadial.phone.adapters
 
+import com.novadial.phone.helpers.ContactBlocking
 import com.novadial.phone.helpers.CONTACT_LIST_DETAIL_NONE
 import com.novadial.phone.helpers.ContactListDetails
 import android.annotation.SuppressLint
@@ -186,61 +187,28 @@ class ContactsAdapter(
     private fun getCabBlockContactTitle(callback: (String) -> Unit) {
         val contact = getSelectedItems().firstOrNull() ?: return callback("")
 
-        activity.isContactBlocked(contact) { blocked ->
-            val cabItemTitleRes = if (blocked) {
-                R.string.unblock_contact
-            } else {
-                R.string.block_contact
-            }
-
-            callback(activity.getString(cabItemTitleRes))
+        ifBlocked(contact) { blocked ->
+            callback(activity.getString(if (blocked) R.string.unblock_contact else R.string.block_contact))
         }
     }
 
     private fun tryBlockingUnblocking() {
         val contact = getSelectedItems().firstOrNull() ?: return
+        val numbers = contact.phoneNumbers.map { it.value }
 
-        activity.isContactBlocked(contact) { blocked ->
+        ifBlocked(contact) { blocked ->
             if (blocked) {
-                tryUnblocking(contact)
+                ContactBlocking.unblock(activity, numbers) { finishActMode() }
             } else {
-                tryBlocking(contact)
+                ContactBlocking.askToBlock(activity, contact.getNameToDisplay(activity), numbers) { finishActMode() }
             }
         }
     }
 
-    private fun tryBlocking(contact: Contact) {
-        askConfirmBlock(contact) { contactBlocked ->
-            val resultMsg = if (contactBlocked) {
-                R.string.block_contact_success
-            } else {
-                R.string.block_contact_fail
-            }
-
-            activity.toast(resultMsg)
-            finishActMode()
-        }
-    }
-
-    private fun tryUnblocking(contact: Contact) {
-        val contactUnblocked = activity.unblockContact(contact)
-        val resultMsg = if (contactUnblocked) {
-            R.string.unblock_contact_success
-        } else {
-            R.string.unblock_contact_fail
-        }
-
-        activity.toast(resultMsg)
-        finishActMode()
-    }
-
-    private fun askConfirmBlock(contact: Contact, callback: (Boolean) -> Unit) {
-        val baseString = R.string.block_confirmation
-        val question = String.format(resources.getString(baseString), contact.name)
-
-        ConfirmationDialog(activity, question) {
-            val contactBlocked = activity.blockContact(contact)
-            callback(contactBlocked)
+    private fun ifBlocked(contact: Contact, callback: (Boolean) -> Unit) {
+        ensureBackgroundThread {
+            val blocked = ContactBlocking.isBlocked(activity, contact.phoneNumbers.map { it.value })
+            activity.runOnUiThread { callback(blocked) }
         }
     }
 
