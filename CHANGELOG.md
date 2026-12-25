@@ -3,6 +3,7 @@
 ## Eupheme
 
 ### 0.1.7 - unreleased
+- Recents shows the number under a name your carrier sent, such as "Spam Risk", when the caller isn't in your contacts.
 - Security: another app on the phone could place a call through Eupheme without the permission to make calls. Android now refuses it.
 - Security: a service code in a phone link (`*#*#…#*#*`) ran as soon as the link was opened. It now waits in the dial pad; codes you type work as before.
 - Security: other apps can no longer change what the call notification opens.
