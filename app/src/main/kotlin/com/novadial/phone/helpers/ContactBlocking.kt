@@ -40,11 +40,17 @@ object ContactBlocking {
         val all = dialable(numbers)
         all.forEach { number ->
             when {
-                !block -> BlockedNumberContract.unblock(context, number)
+                !block -> {
+                    BlockedNumberContract.unblock(context, number)
+                    BlockedDates.forget(context, number)
+                }
                 // Android adds the form with the country code itself, so calls from "+1 202..." match too.
-                !BlockedNumberContract.isBlocked(context, number) -> context.contentResolver.insert(
-                    BlockedNumbers.CONTENT_URI, ContentValues().apply { put(BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number) }
-                )
+                !BlockedNumberContract.isBlocked(context, number) -> {
+                    context.contentResolver.insert(
+                        BlockedNumbers.CONTENT_URI, ContentValues().apply { put(BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number) }
+                    )
+                    BlockedDates.remember(context, number)
+                }
             }
         }
         all.isNotEmpty() && all.all { BlockedNumberContract.isBlocked(context, it) == block }

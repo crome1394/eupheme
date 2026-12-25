@@ -35,12 +35,22 @@
             tools:text="John Doe" />
     </LinearLayout>
 
-    <ImageView
-        android:id="@+id/delete_blocked_number_icon"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/blocked_number_date"
+        android:layout_width="@dimen/blocked_date_column_width"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:textSize="14sp"
+        tools:text="25.12.2026" />
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/unblock_number_button"
+        android:layout_width="@dimen/unblock_column_width"
+        android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:padding="8dp"
-        android:src="@drawable/ic_delete_vector"
-        app:tint="#FF3B30" />
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:text="@string/unblock"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 </LinearLayout>
