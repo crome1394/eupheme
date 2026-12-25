@@ -20,6 +20,8 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.ContactsContract
 import android.telecom.Call
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -49,6 +51,8 @@ import kotlin.math.min
 class FloatingButtonService : Service() {
 
     companion object {
+        private const val END_CALL_COLOR = 0xFFE5533D.toInt()
+
         // Older versions showed a second notification in this channel.
         private const val OLD_CHANNEL_ID = "floating_call_bubble_channel"
         @Volatile
@@ -245,7 +249,11 @@ class FloatingButtonService : Service() {
             val gravity = if (dockedLeft) Gravity.LEFT else Gravity.RIGHT
             val popup = PopupMenu(wrapper, anchorView, gravity)
             val actions = menuActions()
-            actions.forEachIndexed { index, (title, _) -> popup.menu.add(0, index, index, title) }
+            actions.forEachIndexed { index, (title, _) ->
+                val text = SpannableString(getString(title))
+                if (title == R.string.end_call) text.setSpan(ForegroundColorSpan(END_CALL_COLOR), 0, text.length, 0)
+                popup.menu.add(0, index, index, text)
+            }
             popup.setOnMenuItemClickListener { menuItem ->
                 actions.getOrNull(menuItem.itemId)?.second?.invoke()
                 true
@@ -273,6 +281,8 @@ class FloatingButtonService : Service() {
             })
         }
         add(R.string.hide to { hideBubbleForCurrentCall() })
+        // Last and red, away from the others, so it isn't tapped by accident.
+        add(R.string.end_call to { CallManager.reject() })
     }
 
     private fun openCall(showDialpad: Boolean = false) {
