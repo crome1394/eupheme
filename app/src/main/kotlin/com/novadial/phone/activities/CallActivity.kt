@@ -61,6 +61,7 @@ class CallActivity : SimpleActivity() {
         private const val WARNING_COLOR = 0xFFE5533D.toInt()
         private const val BADGE_CORNER_DP = 12f
         private const val BADGE_FILL_ALPHA = 0.15f
+        private const val INACTIVE_BUTTON_ALPHA = 0.15f
         /**
          * True while this Activity instance is between onResume() and onPause().
          * Used by CallService to decide whether to bring CallActivity to the
@@ -399,17 +400,17 @@ class CallActivity : SimpleActivity() {
             }
         )
 
-        arrayOf(dialpadClose, callSimImage, dialpadClearChar).forEach {
+        arrayOf(dialpadClose, dialpadClearChar).forEach {
             it.applyColorFilter(getProperTextColor())
         }
+        callSimImage.applyColorFilter(android.graphics.Color.WHITE)
 
-        val bgColor = getProperBackgroundColor()
         val inactiveColor = getInactiveButtonColor()
         arrayOf(
             callToggleMicrophone, callToggleSpeaker, callAudioBluetooth, callDialpad,
             callToggleHold, callAdd, callSwap, callMerge, callManage, callToggleRecording
         ).forEach {
-            it.applyColorFilter(bgColor.getContrastColor())
+            it.applyColorFilter(android.graphics.Color.WHITE)
             it.background.applyColorFilter(inactiveColor)
         }
 
@@ -425,7 +426,7 @@ class CallActivity : SimpleActivity() {
             }
         }
 
-        callSimId.setTextColor(getProperTextColor().getContrastColor())
+        callSimId.setTextColor(android.graphics.Color.BLACK)
         dialpadInput.disableKeyboard()
 
         dialpadWrapper.onGlobalLayout {
@@ -943,7 +944,7 @@ class CallActivity : SimpleActivity() {
                             callSimId.text = sim.id.toString()
                             callSimId.beVisible()
                             callSimImage.beVisible()
-                            val simColor = sim.color.adjustForContrast(getProperBackgroundColor())
+                            val simColor = sim.color.adjustForContrast(android.graphics.Color.BLACK)
                             callSimId.setTextColor(simColor.getContrastColor())
                             callSimImage.applyColorFilter(simColor)
                         }
@@ -1438,7 +1439,9 @@ class CallActivity : SimpleActivity() {
     }
 
     private fun getActiveButtonColor() = getNovaAccentColor()
-    private fun getInactiveButtonColor() = getProperTextColor().adjustAlpha(0.10f)
+
+    // This screen is black in light mode too, so its icons don't follow the theme's text colour.
+    private fun getInactiveButtonColor() = android.graphics.Color.WHITE.adjustAlpha(INACTIVE_BUTTON_ALPHA)
 
     private fun toggleButtonColor(view: ImageView, enabled: Boolean) {
         if (enabled) {
@@ -1447,7 +1450,7 @@ class CallActivity : SimpleActivity() {
             view.applyColorFilter(color.getContrastColor())
         } else {
             view.background.applyColorFilter(getInactiveButtonColor())
-            view.applyColorFilter(getProperBackgroundColor().getContrastColor())
+            view.applyColorFilter(android.graphics.Color.WHITE)
         }
     }
 
