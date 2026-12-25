@@ -14,6 +14,7 @@
 - Eupheme no longer lists the microphone permission, which it never used.
 - One notification during a call instead of two when the floating call button is on.
 - Fixed: calls and contacts picked by a long press were counted but not highlighted.
+- Fixed: Block number in Recents was labelled "(Locked)" although it always worked.
 - The privacy policy says how to get in touch, and Eupheme has its own issue forms.
 
 ### 0.1.6 - 2026-12-24
