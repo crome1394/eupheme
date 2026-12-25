@@ -250,8 +250,7 @@ class AboutActivity : BaseComposeActivity() {
     }
 
     private fun onPrivacyPolicyClick() {
-        val url = "https://www.fossify.org/policy/phone"
-        launchViewIntent(url)
+        launchViewIntent("$EUPHEME_URL/blob/main/PRIVACY.md")
     }
 
     private fun onLicenseClick() {
