@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.telecom.Call
-import android.telecom.CallAudioState
 import com.novadial.phone.activities.CallActivity
 import com.novadial.phone.extensions.getStateCompat
 import com.novadial.phone.helpers.ACCEPT_CALL
@@ -15,7 +14,6 @@ import com.novadial.phone.helpers.DISMISS_CALL_NOTIFICATION
 import com.novadial.phone.helpers.END_CALL
 import com.novadial.phone.helpers.TOGGLE_MUTE
 import com.novadial.phone.helpers.TOGGLE_SPEAKER
-import com.novadial.phone.models.AudioRoute
 import com.novadial.phone.services.CallService
 
 /**
@@ -48,29 +46,9 @@ class CallActionReceiver : BroadcastReceiver() {
 
             END_CALL -> CallManager.reject()
 
-            TOGGLE_MUTE -> {
-                val inCallService = CallManager.inCallService
-                if (inCallService != null) {
-                    val isMuted = inCallService.callAudioState?.isMuted == true
-                    inCallService.setMuted(!isMuted)
-                }
-            }
+            TOGGLE_MUTE -> CallManager.toggleMute()
 
-            TOGGLE_SPEAKER -> {
-                val currentRoute = CallManager.getCallAudioRoute()
-                val isSpeakerOn = currentRoute == AudioRoute.SPEAKER
-                val newRoute = if (isSpeakerOn) {
-                    val routes = CallManager.getSupportedAudioRoutes()
-                    when {
-                        routes.contains(AudioRoute.BLUETOOTH) -> CallAudioState.ROUTE_BLUETOOTH
-                        routes.contains(AudioRoute.WIRED_HEADSET) -> CallAudioState.ROUTE_WIRED_HEADSET
-                        else -> CallAudioState.ROUTE_WIRED_OR_EARPIECE
-                    }
-                } else {
-                    CallAudioState.ROUTE_SPEAKER
-                }
-                CallManager.setAudioRoute(newRoute)
-            }
+            TOGGLE_SPEAKER -> CallManager.toggleSpeaker()
 
             DISMISS_CALL_NOTIFICATION -> {
                 val state = CallManager.getState()

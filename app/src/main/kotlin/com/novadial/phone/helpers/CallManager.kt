@@ -136,6 +136,31 @@ class CallManager {
             inCallService?.setAudioRoute(newRoute)
         }
 
+        fun isMuted() = getCallAudioState()?.isMuted == true
+
+        fun toggleMute() {
+            inCallService?.setMuted(!isMuted())
+        }
+
+        /** Speaker on, or back to Bluetooth, the headset or the earpiece, in that order. */
+        fun toggleSpeaker() {
+            val routes = getSupportedAudioRoutes()
+            setAudioRoute(
+                when {
+                    getCallAudioRoute() != AudioRoute.SPEAKER -> CallAudioState.ROUTE_SPEAKER
+                    routes.contains(AudioRoute.BLUETOOTH) -> CallAudioState.ROUTE_BLUETOOTH
+                    routes.contains(AudioRoute.WIRED_HEADSET) -> CallAudioState.ROUTE_WIRED_HEADSET
+                    else -> CallAudioState.ROUTE_WIRED_OR_EARPIECE
+                }
+            )
+        }
+
+        /** One call, connected or on hold: only then can it be held, or another call added. */
+        fun canHoldOrAddCall(): Boolean {
+            val state = (getPhoneState() as? SingleCall)?.call?.getStateCompat()
+            return state == Call.STATE_ACTIVE || state == Call.STATE_HOLDING
+        }
+
         private fun updateState() {
             // Remove disconnected calls FIRST so they never influence getPrimaryCall()
             // or any listener callback that reads the calls list.
