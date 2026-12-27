@@ -57,7 +57,8 @@ class AboutActivity : BaseComposeActivity() {
             "Watches and other devices show the caller's name",
             "The incoming call pop-up stays while the phone rings",
             "Recents shows a contact's current photo",
-            "The favourite star stays in step with the contact"
+            "The favourite star stays in step with the contact",
+            "Recents no longer crashes when contacts reload while it is on screen"
         )
     }
 
