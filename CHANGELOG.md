@@ -2,7 +2,7 @@
 
 ## Eupheme
 
-### 0.1.7 - unreleased
+### 0.1.7 - 2026-12-27
 - The floating call button's menu can also mute, turn on the speaker, open the dial pad, hold the call, add a call and end the call.
 - Block every number of a contact at once: ⋮ → Block contact on the contact screen, or Block number in Recents when the contact has several.
 - Undo appears for a few seconds after blocking, and says where to unblock later. A contact with only some numbers blocked can be unblocked from its screen too.
@@ -14,7 +14,7 @@
 - The Shizuku key for call recording stays out of Android's backups.
 - Fixed: a contact with a slash in its name could not be shared.
 - Contact cards you share are deleted from Eupheme's storage after an hour, the next time the app opens or shares.
-- Eupheme no longer lists the microphone permission, which it never used.
+- Eupheme no longer lists the microphone permission, which it never used. Call recording has not been tested on a phone since this change.
 - One notification during a call instead of two when the floating call button is on.
 - Fixed: calls and contacts picked by a long press were counted but not highlighted.
 - Fixed: the floating call button's menu was black on black in light mode.
