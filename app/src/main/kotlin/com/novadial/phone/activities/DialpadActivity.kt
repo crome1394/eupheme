@@ -308,6 +308,7 @@ class DialpadActivity : SimpleActivity() {
             }
         }
     }
+
     private fun dialpadValueChanged(text: String) {
         // Service codes run as soon as they are typed, but not when a link or another app filled them in.
         val typed = text.filterNot { it.isWhitespace() } != intentNumber().filterNot { it.isWhitespace() }
