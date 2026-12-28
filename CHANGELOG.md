@@ -4,6 +4,8 @@
 
 ### 0.1.9 - unreleased
 - Recents can show the phone number under every contact's name, also for contacts with one number: Settings → Calls → Call history: show under a contact's name.
+- Choosing a contact photo no longer holds up the screen while the photo is read and saved.
+- Updated libraries and build tools: newer place names for phone numbers and a smaller app.
 
 ### 0.1.8 - 2026-12-27
 - From NovaDial 1.9.1: debug logging is removed from release builds.
