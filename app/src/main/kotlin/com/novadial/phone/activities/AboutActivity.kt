@@ -58,7 +58,14 @@ class AboutActivity : BaseComposeActivity() {
             "The incoming call pop-up stays while the phone rings",
             "Recents shows a contact's current photo",
             "The favourite star stays in step with the contact",
-            "Recents no longer crashes when contacts reload while it is on screen"
+            "Recents no longer crashes when contacts reload while it is on screen",
+            "Group subsequent calls works",
+            "The contact editor keeps every email, address, nickname and note",
+            "The contact editor saves to the right account, never to a messaging app's copy",
+            "Save and Cancel stay above the keyboard",
+            "Contacts from accounts that are switched off stay hidden",
+            "Settings shows whether full-screen incoming calls are allowed",
+            "Other apps need permission to place calls, and service codes in links wait for you"
         )
     }
 
@@ -217,7 +224,7 @@ class AboutActivity : BaseComposeActivity() {
                         SettingsListItem(
                             tint = SimpleTheme.colorScheme.onSurface,
                             click = ::onVersionClick,
-                            text = "Eupheme ${BuildConfig.VERSION_NAME}, based on NovaDial 1.9.0",
+                            text = "Eupheme ${BuildConfig.VERSION_NAME}, based on NovaDial 1.9.1",
                             description = BuildConfig.APPLICATION_ID,
                             icon = R.drawable.ic_info_outline_vector,
                             maxLines = 2,

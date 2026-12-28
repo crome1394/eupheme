@@ -2,6 +2,11 @@
 
 ## Eupheme
 
+### 0.1.8 - unreleased
+- From NovaDial 1.9.1: debug logging is removed from release builds.
+- From NovaDial: updated German, Dutch and Swedish translations.
+- About lists the seven more fixes NovaDial has taken from Eupheme.
+
 ### 0.1.7 - 2026-12-27
 - The floating call button's menu can also mute, turn on the speaker, open the dial pad, hold the call, add a call and end the call.
 - Block every number of a contact at once: ⋮ → Block contact on the contact screen, or Block number in Recents when the contact has several.
