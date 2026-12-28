@@ -1652,26 +1652,40 @@ class ContactDetailsActivity : SimpleActivity() {
             return
         }
 
-        var imageUri = primaryUri
-        var bitmap: Bitmap? = null
-        try {
-            bitmap = MediaStore.Images.Media.getBitmap(contentResolver, primaryUri)
-        } catch (_: Exception) {}
-        if (bitmap == null) {
-            imageUri = backupUri
-            try {
-                bitmap = MediaStore.Images.Media.getBitmap(contentResolver, backupUri) ?: return
-            } catch (e: Exception) {
-                toast("Failed to load image")
-                return
+        // Reading and saving a full-size photo can take a moment, so keep it off the main thread.
+        ensureBackgroundThread {
+            val imageUri = try {
+                readablePhotoUri(primaryUri, backupUri)
+            } catch (_: Exception) {
+                null
             }
-
-            val newFile = getCachePhoto()
-            val fos = newFile.outputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 100, fos)
-            imageUri = getCachePhotoUri(newFile)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (imageUri == null) {
+                    toast("Failed to load image")
+                } else {
+                    launchCropPhotoIntent(imageUri)
+                }
+            }
         }
+    }
 
+    /** [primaryUri] if it can be read, otherwise a cached copy of [backupUri]. */
+    private fun readablePhotoUri(primaryUri: Uri?, backupUri: Uri?): Uri? {
+        val primary = try {
+            MediaStore.Images.Media.getBitmap(contentResolver, primaryUri)
+        } catch (_: Exception) {
+            null
+        }
+        if (primary != null) return primaryUri
+
+        val backup = MediaStore.Images.Media.getBitmap(contentResolver, backupUri) ?: return null
+        val newFile = getCachePhoto()
+        newFile.outputStream().use { backup.compress(Bitmap.CompressFormat.JPEG, 100, it) }
+        return getCachePhotoUri(newFile)
+    }
+
+    private fun launchCropPhotoIntent(imageUri: Uri) {
         hideKeyboard()
         lastPhotoIntentUri = getCachePhotoUri()
         val cropIntent = Intent("com.android.camera.action.CROP").apply {
