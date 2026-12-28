@@ -2,7 +2,7 @@
 
 ## Eupheme
 
-### 0.1.9 - unreleased
+### 0.1.9 - 2026-12-28
 - Recents can show the phone number under every contact's name, also for contacts with one number: Settings → Calls → Call history: show under a contact's name.
 - Take photo for a contact now works when the camera app was installed separately, as on phones with a custom Android.
 - Choosing a contact photo no longer holds up the screen while the photo is read and saved.
