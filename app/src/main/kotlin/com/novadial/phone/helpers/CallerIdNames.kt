@@ -28,7 +28,8 @@ object CallerIdNames {
         val name = getCnapName(call)
         // Whether a name came, never the name or number: enough to tell a carrier that sends none
         // from a name that was missed.
-        Log.d(TAG, "caller ID name: ${if (name.isEmpty()) "none" else "present"}, presentation ${details?.callerDisplayNamePresentation}")
+        // Info level: release builds have no debug logging. Says only whether a name was sent, never the name.
+        Log.i(TAG, "caller ID name: ${if (name.isEmpty()) "none" else "present"}, presentation ${details?.callerDisplayNamePresentation}")
         if (name.isEmpty()) return
         val key = key(details?.handle?.schemeSpecificPart) ?: return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
