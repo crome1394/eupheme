@@ -1608,9 +1608,19 @@ class ContactDetailsActivity : SimpleActivity() {
             putExtra(MediaStore.EXTRA_OUTPUT, lastPhotoIntentUri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }
-        try {
-            startActivityForResult(intent, REQUEST_CODE_TAKE_PHOTO)
-        } catch (e: Exception) {
+        // Android only offers cameras that came with the system here. If there is none, ask an installed one by name.
+        val installedCameras = packageManager.queryIntentActivities(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA), 0)
+            .map { it.activityInfo.packageName }
+            .distinct()
+        val opened = (listOf<String?>(null) + installedCameras).any { camera ->
+            try {
+                startActivityForResult(Intent(intent).setPackage(camera), REQUEST_CODE_TAKE_PHOTO)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+        if (!opened) {
             toast("No camera app available")
         }
     }

@@ -76,6 +76,11 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
 
+        <!-- Contact photo > Take photo: find cameras that didn't come with the system -->
+        <intent>
+            <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
+        </intent>
+
         <!-- Required for loading contact accounts -->
         <intent>
             <action android:name="android.accounts.AccountAuthenticator" />

@@ -4,6 +4,7 @@
 
 ### 0.1.9 - unreleased
 - Recents can show the phone number under every contact's name, also for contacts with one number: Settings → Calls → Call history: show under a contact's name.
+- Take photo for a contact now works when the camera app was installed separately, as on phones with a custom Android.
 - Choosing a contact photo no longer holds up the screen while the photo is read and saved.
 - Updated libraries and build tools: newer place names for phone numbers and a smaller app.
 
