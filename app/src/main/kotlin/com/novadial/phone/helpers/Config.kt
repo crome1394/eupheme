@@ -126,7 +126,7 @@ class Config(context: Context) : BaseConfig(context) {
         set(showEveryCall) {
             groupSubsequentCalls = !showEveryCall
         }
-    // Recents: the label and/or number a call was on, under a name with several numbers.
+    // Recents: the label and/or number a call was on, under a contact's name (see RecentsNumberDetail).
     var recentsNumberDetail: Int
         get() = prefs.getInt(RECENTS_NUMBER_DETAIL, NUMBER_DETAIL_LABEL)
         set(recentsNumberDetail) = prefs.edit().putInt(RECENTS_NUMBER_DETAIL, recentsNumberDetail).apply()

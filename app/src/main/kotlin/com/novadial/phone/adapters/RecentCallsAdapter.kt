@@ -1,8 +1,5 @@
 package com.novadial.phone.adapters
 
-import com.novadial.phone.helpers.NUMBER_DETAIL_BOTH
-import com.novadial.phone.helpers.NUMBER_DETAIL_LABEL
-import com.novadial.phone.helpers.NUMBER_DETAIL_NUMBER
 import com.novadial.phone.helpers.CallerIdNames
 import com.novadial.phone.helpers.ContactBlocking
 import com.novadial.phone.helpers.SpamReports
@@ -41,6 +38,7 @@ import org.fossify.commons.extensions.formatSecondsToShortTimeString
 import org.fossify.commons.extensions.formatTime
 import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.getContrastColor
+import org.fossify.commons.extensions.getPhoneNumberTypeText
 import org.fossify.commons.extensions.getPopupMenuTheme
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.getTextSize
@@ -69,6 +67,7 @@ import com.novadial.phone.extensions.startCallWithConfirmationCheck
 import com.novadial.phone.extensions.startContactDetailsIntent
 import com.novadial.phone.extensions.startNovaContactDetailsIntent
 import com.novadial.phone.helpers.RecentsHelper
+import com.novadial.phone.helpers.RecentsNumberDetail
 import com.novadial.phone.interfaces.RefreshItemsListener
 import com.novadial.phone.models.CallLogItem
 import com.novadial.phone.models.RecentCall
@@ -523,15 +522,21 @@ class RecentCallsAdapter(
         selectedKeys.remove(callId)
     }
 
-    private fun numberDetail(call: RecentCall, formatPhoneNumbers: Boolean): String {
-        val label = call.specificType.trim()
-        val number = call.specificNumber.trim().let { if (it.isNotEmpty() && formatPhoneNumbers) it.formatPhoneNumber() else it }
-        return when (activity.config.recentsNumberDetail) {
-            NUMBER_DETAIL_LABEL -> label
-            NUMBER_DETAIL_NUMBER -> number
-            NUMBER_DETAIL_BOTH -> listOf(label, number).filter { it.isNotEmpty() }.joinToString(" · ")
-            else -> ""
+    private fun numberDetail(call: RecentCall, contact: Contact?, formatPhoneNumbers: Boolean): String {
+        fun shown(number: String) = if (number.isNotEmpty() && formatPhoneNumbers) number.formatPhoneNumber() else number
+        // A contact without a name already shows the number as its name.
+        val named = contact?.takeIf { it.getNameToDisplay(activity) != call.phoneNumber && !call.isUnknownNumber }
+        val canonical = com.novadial.phone.extensions.getCanonicalPhoneNumber(call.phoneNumber)
+        val entry = named?.phoneNumbers?.let { numbers ->
+            numbers.firstOrNull { com.novadial.phone.extensions.getCanonicalPhoneNumber(it.value) == canonical } ?: numbers.singleOrNull()
         }
+        return RecentsNumberDetail.text(
+            mode = activity.config.recentsNumberDetail,
+            callLabel = call.specificType,
+            callNumber = shown(call.specificNumber.trim()),
+            contactLabel = entry?.let { activity.getPhoneNumberTypeText(it.type, it.label) }.orEmpty(),
+            contactNumber = if (named != null) shown(call.phoneNumber.trim()) else ""
+        )
     }
 
     private inner class RecentCallViewHolder(val binding: ItemRecentCallBinding) : ViewHolder(binding.root) {
@@ -614,9 +619,9 @@ class RecentCallsAdapter(
                     isSelected = true
                 }
 
-                // Which of the contact's numbers the call was on, under the name; or the number behind a carrier's name.
+                // The contact's number the call was on, under the name; or the number behind a carrier's name.
                 itemRecentsNumberDetail.apply {
-                    val detail = if (refreshItemsListener == null) "" else carrierNumber.ifEmpty { numberDetail(call, formatPhoneNumbers) }
+                    val detail = if (refreshItemsListener == null) "" else carrierNumber.ifEmpty { numberDetail(call, matchingContact, formatPhoneNumbers) }
                     text = detail
                     setTextColor(secondaryTextColor)
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.8f)
