@@ -5,7 +5,7 @@ junit = "4.13.2"
 robolectric = "4.16"
 androidxTestCore = "1.6.1"
 #jetbrains
-geocoderVersion = "3.35"
+geocoderVersion = "3.46"
 kotlin = "2.4.10"
 kotlinxSerializationJson = "1.11.0"
 #Detekt
@@ -22,7 +22,7 @@ ezvcard = "0.12.2"
 #Other
 indicatorFastScroll = "c7873f7168"
 autofitTextView = "0.2.1"
-libphonenumberVersion = "9.0.35"
+libphonenumberVersion = "9.0.46"
 #Call recording (Shizuku API + scrcpy-server binary: downloaded at build time for foss/gplay only, never for core)
 shizuku = "13.1.5"
 # scrcpy: keep on the latest release. The server refuses a client whose version string differs, so the
