@@ -2,7 +2,7 @@
 
 ## Eupheme
 
-### 0.1.8 - unreleased
+### 0.1.8 - 2026-12-27
 - From NovaDial 1.9.1: debug logging is removed from release builds.
 - From NovaDial: updated German, Dutch and Swedish translations.
 - About lists the seven more fixes NovaDial has taken from Eupheme.
